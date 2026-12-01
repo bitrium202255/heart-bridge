@@ -492,8 +492,14 @@ const defaults=[{&quot;name&quot;: &quot;다시 빛나라&quot;, &quot;src&quot;
  Pi.init({version:'2.0',sandbox:false});
  const auth=await Pi.authenticate(['username'],function(payment){status.textContent='An incomplete Pi payment exists. No payment is initiated by this app.';});
  if(!auth||!auth.user||!auth.user.uid||!auth.accessToken)throw new Error('Pi authentication returned no account.');
- user={uid:auth.user.uid,username:auth.user.username};
- status.textContent='Pi SDK connected: '+(user.username||'Pi user')+' (server verification pending)';
+ status.textContent='Verifying Pi account on server...';
+ const response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accessToken:auth.accessToken}),cache:'no-store'});
+ const verified=await response.json();
+ if(!response.ok||verified.error||verified.ok===false||verified.success===false)throw new Error('Server verification failed.');
+ const account=verified.user||verified;
+ if(account.uid!==auth.user.uid)throw new Error('Server account verification mismatch.');
+ user={uid:account.uid,username:account.username||auth.user.username};
+ status.textContent='Pi server verified: '+(user.username||'Pi user');
  start.disabled=false;start.click();
  }catch(err){status.textContent='Pi login failed: '+(err.message||String(err));}
  finally{busy=false;start.disabled=false;}
