@@ -478,31 +478,16 @@ for(const k of Object.keys(coins)){let b=document.createElement(&#x27;button&#x2
 const defaults=[{&quot;name&quot;: &quot;다시 빛나라&quot;, &quot;src&quot;: &quot;https://raw.githubusercontent.com/bitrium202255/music-lounge/main/track01.mp3&quot;}, {&quot;name&quot;: &quot;바람아 날려줘-1&quot;, &quot;src&quot;: &quot;https://raw.githubusercontent.com/bitrium202255/music-lounge/main/track02.mp3&quot;}, {&quot;name&quot;: &quot;바람아 날려줘&quot;, &quot;src&quot;: &quot;https://raw.githubusercontent.com/bitrium202255/music-lounge/main/track03.mp3&quot;}, {&quot;name&quot;: &quot;바람아 불어라 (Like the Wind)-1&quot;, &quot;src&quot;: &quot;https://raw.githubusercontent.com/bitrium202255/music-lounge/main/track04.mp3&quot;}, {&quot;name&quot;: &quot;바람아 불어라 (Like the Wind)&quot;, &quot;src&quot;: &quot;https://raw.githubusercontent.com/bitrium202255/music-lounge/main/track05.mp3&quot;}, {&quot;name&quot;: &quot;바람아 불어라 스타일-1&quot;, &quot;src&quot;: &quot;https://raw.githubusercontent.com/bitrium202255/music-lounge/main/track06.mp3&quot;}, {&quot;name&quot;: &quot;바람아 불어라 스타일&quot;, &quot;src&quot;: &quot;https://raw.githubusercontent.com/bitrium202255/music-lounge/main/track07.mp3&quot;}, {&quot;name&quot;: &quot;인생의 바람아-1&quot;, &quot;src&quot;: &quot;https://raw.githubusercontent.com/bitrium202255/music-lounge/main/track08.mp3&quot;}, {&quot;name&quot;: &quot;인생의 바람아&quot;, &quot;src&quot;: &quot;https://raw.githubusercontent.com/bitrium202255/music-lounge/main/track09.mp3&quot;}];let tracks=[...defaults],index=0,url=&#x27;&#x27;,repeat=true;const audio=$(&#x27;audio&#x27;);function play(i,auto=true){if(!tracks.length)return;index=(i+tracks.length)%tracks.length;if(url)URL.revokeObjectURL(url);url=tracks[index].src?&#x27;&#x27;:URL.createObjectURL(tracks[index]);audio.src=tracks[index].src||url;$(&#x27;playlist&#x27;).value=String(index);$(&#x27;tracks&#x27;).textContent=(index+1)+&#x27; / &#x27;+tracks.length+&#x27; · &#x27;+tracks[index].name;if(auto)audio.play().catch(()=&gt;{$(&#x27;tracks&#x27;).textContent+=&#x27; · 재생 실패: 인터넷 연결 또는 음악 주소를 확인하세요.&#x27;})}$(&#x27;files&#x27;).onchange=e=&gt;{tracks=[...defaults,...Array.from(e.target.files)];fill();play(defaults.length)};$(&#x27;prev&#x27;).onclick=()=&gt;play(index-1);$(&#x27;next&#x27;).onclick=()=&gt;play(index+1);$(&#x27;repeat&#x27;).onclick=()=&gt;{repeat=!repeat;$(&#x27;repeat&#x27;).textContent=&#x27;반복: &#x27;+(repeat?&#x27;전체&#x27;:&#x27;끔&#x27;)};function fill(){$(&#x27;playlist&#x27;).replaceChildren(...tracks.map((t,i)=&gt;new Option((i+1)+&#x27;. &#x27;+t.name,i)))}fill();$(&#x27;playlist&#x27;).onchange=e=&gt;play(Number(e.target.value));play(0,false);audio.onended=()=&gt;{if(index&lt;tracks.length-1||repeat)play(index+1)};audio.addEventListener(&quot;error&quot;,()=&gt;{$(&quot;tracks&quot;).textContent=&quot;음악 파일을 불러오지 못했습니다. 음악 추가 버튼으로 기기 음악을 선택할 수 있습니다.&quot;});&lt;/script&gt;&lt;script&gt;addEventListener(&quot;message&quot;,e=&gt;{if(e.source===parent&amp;&amp;[&quot;music&quot;,&quot;market&quot;,&quot;games&quot;].includes(e.data)){document.getElementById(e.data).scrollIntoView();if(e.data===&quot;games&quot;)hbGame(&quot;block&quot;);}});addEventListener(&quot;message&quot;,e=&gt;{if(e.source===parent&amp;&amp;e.data===&quot;pause&quot;)document.getElementById(&quot;audio&quot;).pause()});&lt;/script&gt;&lt;/html&gt;
 " ></iframe></div><script>function hbOpenInlineLounge(tab){const p=document.getElementById('hbInlineLounge'),f=document.getElementById('hbLoungeFrame');p.hidden=false;if(!f.hasAttribute('srcdoc')){f.addEventListener('load',()=>f.contentWindow.postMessage(tab,'*'),{once:true});f.srcdoc=f.dataset.srcdoc}else f.contentWindow.postMessage(tab,'*')}function hbCloseInlineLounge(){document.getElementById('hbInlineLounge').hidden=true;document.getElementById('hbLoungeFrame').contentWindow.postMessage('pause','*')}addEventListener('message',e=>{if(e.source===document.getElementById('hbLoungeFrame').contentWindow&&e.data==='hb-lounge-close')hbCloseInlineLounge()});</script>
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
-<script id="hb-pi-auth-test">
-(function(){
- const intro=document.getElementById('hbIntro'),start=document.getElementById('hbIntroStart');
- const status=document.createElement('p');status.setAttribute('role','status');status.style.cssText='font-size:14px;color:#ffe39a';start.after(status);
- let user=null,busy=false;
- start.addEventListener('click',async function(e){
- if(user)return;
- e.preventDefault();e.stopImmediatePropagation();if(busy)return;
- busy=true;start.disabled=true;status.textContent='Connecting to Pi Network…';
- try{
- if(!window.Pi)throw new Error('Open this app in Pi Browser. Pi SDK is unavailable.');
- Pi.init({version:'2.0',sandbox:false});
- const auth=await Pi.authenticate(['username'],function(payment){status.textContent='An incomplete Pi payment exists. No payment is initiated by this app.';});
- if(!auth||!auth.user||!auth.user.uid||!auth.accessToken)throw new Error('Pi authentication returned no account.');
- status.textContent='Verifying Pi account on server...';
- const response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accessToken:auth.accessToken}),cache:'no-store'});
- const verified=await response.json();
- if(!response.ok||verified.error||verified.ok===false||verified.success===false)throw new Error('Server verification failed.');
- const account=verified.user||verified;
- if(account.uid!==auth.user.uid)throw new Error('Server account verification mismatch.');
- user={uid:account.uid,username:account.username||auth.user.username};
- status.textContent='Pi server verified: '+(user.username||'Pi user');
- start.disabled=false;start.click();
- }catch(err){status.textContent='Pi login failed: '+(err.message||String(err));}
- finally{busy=false;start.disabled=false;}
- },true);
+<script id="hb-testnet-panel">
+(()=>{
+const base='https://heart-bridge-test-payment.bitrium2022.workers.dev';
+const panel=document.createElement('section');panel.className='panel';panel.innerHTML='<strong>Pi Network · TESTNET ONLY</strong><p class="muted">테스트 전용 · 실제 Pi 결제 금지 / Test Pi only</p><button class="wide gold" id="hbTestLogin">Pi 로그인 / Sign in</button><button class="wide" id="hbTestPay" disabled>0.01 Test Pi 결제 / Test payment</button><p id="hbTestStatus" role="status" style="overflow-wrap:anywhere">서버 연결 및 로그인 확인 필요</p>';
+document.querySelector('main').prepend(panel);
+const login=panel.querySelector('#hbTestLogin'),pay=panel.querySelector('#hbTestPay'),status=panel.querySelector('#hbTestStatus');let token='',busy=false,pending=false;
+const say=t=>status.textContent=t;
+async function call(path,data){const r=await fetch(base+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data||{})});const j=await r.json();if(!r.ok)throw Error(j.error+' '+(j.status||''));return j;}
+login.onclick=async()=>{login.disabled=true;try{if(!window.Pi)throw Error('Pi Browser required');Pi.init({version:'2.0',sandbox:true});const a=await Pi.authenticate(['username','payments'],()=>{pending=true;say('Incomplete payment detected. New payments blocked.');});token=a.accessToken;const u=await call('/me');say('Verified Pi login: '+u.username+(pending?' · incomplete payment detected':''));pay.disabled=pending;}catch(e){token='';say('Login failed: '+e.message);}finally{login.disabled=false;}};
+pay.onclick=()=>{if(!token||busy||pending)return;if(!confirm('0.01 Test Pi only. Continue?'))return;busy=true;pay.disabled=true;const fail=e=>{say('Payment not confirmed: '+(e?.message||String(e)));busy=false;pending=true;};try{Pi.createPayment({amount:0.01,memo:'Heart Bridge test payment',metadata:{purpose:'hb_test'}},{onReadyForServerApproval:async id=>{try{await call('/approve',{paymentId:id});say('Approved. Awaiting transaction.');}catch(e){fail(e);}},onReadyForServerCompletion:async(id,txid)=>{try{const r=await call('/complete',{paymentId:id,txid});if(!r.completed)throw Error('Completion not verified');say('Test payment completed.');busy=false;pay.disabled=false;}catch(e){fail(e);}},onCancel:()=>{say('Payment cancelled');busy=false;pay.disabled=pending;},onError:fail});}catch(e){fail(e);}};
 })();
 </script>
+
