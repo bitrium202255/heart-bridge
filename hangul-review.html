@@ -311,7 +311,7 @@ nationalityField.addEventListener('change',()=>{
  hbLanguageForNationality(v);
  for(const draft of drafts){const el=document.getElementById(draft.id);if(el){el.value=draft.value;if(el.type==='checkbox')el.checked=draft.checked}}
 });field(4,'residenceCountry','select',countryOptions);field(5,'city','input');field(6,'interestCountry','select',countryOptions);field(7,'intro','textarea');field(8,'reason','textarea');field(9,'wish','textarea');field(10,'kyc','select',[['','—'],['passed',x[11]],['pending',x[12]],['not_passed',x[13]]]);
-extraForm(form);let note=document.createElement('div');note.className='hb-note';note.textContent='🔒 '+x[15];form.append(note);let status=document.createElement('div');status.className='hb-saved';status.setAttribute('role','status');let save=document.createElement('button');save.textContent='💾 '+x[14];save.onclick=()=>{const extras=collectExtras(form);if(!extras){status.textContent='⚠️ '+ec()[16];return}for(let el of form.querySelectorAll('input,select,textarea'))if(!el.dataset.hbExtra&&!el.dataset.hbVisibility)el.dispatchEvent(new Event('change'));profile.extrasV1=extras;profile.saved=true;if(!persist()){status.textContent='⚠️ '+hbUi('storageError');return}const returnY=window.scrollY;editing=false;avatarDraw();requestAnimationFrame(()=>window.scrollTo({top:returnY,behavior:'instant'}))};form.append(save,status);panel.append(form)
+extraForm(form);let note=document.createElement('div');note.className='hb-note';note.textContent='🔒 '+x[15];form.append(note);let status=document.createElement('div');status.className='hb-saved';status.setAttribute('role','status');let save=document.createElement('button');save.textContent='💾 '+x[14];save.onclick=()=>{const extras=collectExtras(form);if(!extras){status.textContent='⚠️ '+ec()[16];return}for(let el of form.querySelectorAll('input,select,textarea'))if(!el.dataset.hbExtra&&!el.dataset.hbVisibility)el.dispatchEvent(new Event('change'));profile.extrasV1=extras;profile.saved=true;if(!persist()){status.textContent='⚠️ '+hbUi('storageError');return}editing=false;avatarDraw();document.dispatchEvent(new Event('hb-profile-saved'))};form.append(save,status);panel.append(form)
 };
 window.hbSyncSetupProfile=function(next){Object.assign(profile,next)};window.hbRefreshSummary=function(){if(!editing)avatarDraw()};
 const select=document.getElementById('hqLang');if(select&&!select.querySelector('option[value="zh"]')){let o=document.createElement('option');o.value='zh';o.textContent='🇨🇳 中文';select.append(o)}
@@ -357,9 +357,10 @@ root.querySelector('.hb-exp-desc').textContent=t.exp[1];
 root.querySelectorAll('.hb-exp-card').forEach((card,i)=>{const title=card.querySelector('strong');title.textContent=title.textContent.split(' ')[0]+' '+t.exp[i+2];card.querySelector('span').textContent=t.topics[i]});
 root.querySelector('.hb-exp-note').textContent=t.note;
 }
+const matchHost=document.createElement('div');matchHost.id='hbMatchesHome';document.getElementById('avatarHome').after(matchHost);
 function draw(){
 const root=document.getElementById('avatarHome');if(!root)return;
-root.querySelector('#hbHearts')?.remove();
+matchHost.replaceChildren();
 if(!root.querySelector('.hb-summary'))return;
 const t=lang(),section=document.createElement('section');section.id='hbHearts';
 const h=document.createElement('h2');h.textContent=t.title;section.append(h);
@@ -379,7 +380,7 @@ heart.dataset.hbPointScope='match';heart.dataset.hbPointTarget=p[0];heart.datase
 heart.onclick=()=>window.hbPoints?.toggleHeart(heart);
 refresh();window.hbPoints?.refreshHeart(heart);card.append(heart);section.append(card);
 });
-const foot=document.createElement('p');foot.className='hb-foot';foot.textContent=t.foot;section.append(foot);root.append(section);
+const foot=document.createElement('p');foot.className='hb-foot';foot.textContent=t.foot;section.append(foot);matchHost.append(section);
 }
 const original=avatarDraw;avatarDraw=function(){original();draw();expansion()};
 document.getElementById('hqLang')?.addEventListener('change',()=>{setTimeout(()=>{draw();expansion()},0)});
@@ -611,32 +612,14 @@ setInterval(sync,1200);sync();
 <style>
 #hbPhotoBoard.hb-compact-board{margin:10px 0!important;padding:12px!important;width:100%;box-sizing:border-box}#hbPhotoBoard.hb-compact-board h2,#hbPhotoBoard.hb-compact-board>p:first-of-type{display:none}#hbPhotoBoard.hb-compact-board label{margin-top:6px}#hbCommunityFeed{padding:10px!important;width:100%!important;max-width:none!important;box-sizing:border-box}#hbCommunityFeed .hb-community-card{padding:10px!important;margin:12px 0!important}#hbCommunityFeed .hb-community-actions{display:flex!important;gap:8px!important}#hbCommunityFeed .hb-community-actions button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px} .hb-react-icon{font-size:23px}.hb-react-count{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.hb-compact-details{margin:10px 0;color:#ffe39a}.hb-compact-details>summary{cursor:pointer;padding:12px;background:#44365e;border-radius:12px;font-weight:700}.hb-compact-details[open]>summary{margin-bottom:8px}
 </style><script id="hb-compact-social-v2">
-(function(){const board=document.getElementById('hbPhotoBoard'),feed=document.getElementById('hbCommunityFeed');if(!board||!feed)return;const details=document.createElement('details');details.className='hb-compact-details';const summary=document.createElement('summary');summary.dataset.hbUi='postDaily';summary.dataset.hbPrefix='📷 ';summary.textContent='📷 '+hbUi('postDaily');details.append(summary,board);board.classList.add('hb-compact-board');const posts=document.getElementById('hbBoardPosts');if(posts){const manage=document.createElement('details');manage.className='hb-compact-details';const title=document.createElement('summary');title.dataset.hbUi='manage';title.textContent=hbUi('manage');const old=posts.previousElementSibling;if(old&&old.tagName==='H3')old.remove();posts.before(manage);manage.append(title,posts)}function mount(){const panel=document.querySelector('#avatarHome .avatar-panel');if(panel&&!panel.contains(details))panel.append(details);else if(!panel&&!details.isConnected)feed.before(details)}mount();const root=document.getElementById('avatarHome');if(root)new MutationObserver(mount).observe(root,{childList:true,subtree:true});const publish=document.getElementById('hbBoardPublish');if(publish)publish.addEventListener('click',()=>{setTimeout(()=>{if(!document.getElementById('hbBoardText').value.trim()){details.open=false}},100)});})();
+(function(){const board=document.getElementById('hbPhotoBoard'),feed=document.getElementById('hbCommunityFeed');if(!board||!feed)return;const details=document.createElement('details');details.className='hb-compact-details';const summary=document.createElement('summary');summary.dataset.hbUi='postDaily';summary.dataset.hbPrefix='📷 ';summary.textContent='📷 '+hbUi('postDaily');details.append(summary,board);board.classList.add('hb-compact-board');const posts=document.getElementById('hbBoardPosts');if(posts){const manage=document.createElement('details');manage.className='hb-compact-details';const title=document.createElement('summary');title.dataset.hbUi='manage';title.textContent=hbUi('manage');const old=posts.previousElementSibling;if(old&&old.tagName==='H3')old.remove();posts.before(manage);manage.append(title,posts)}(document.getElementById('hbMatchesHome')||feed).before(details);const publish=document.getElementById('hbBoardPublish');if(publish)publish.addEventListener('click',()=>{setTimeout(()=>{if(!document.getElementById('hbBoardText').value.trim()){details.open=false}},100)});})();
 </script>
 <style id="hb-profile-tabs-css">
 .hb-profile-tabs{display:flex;gap:8px;margin:0 0 12px}.hb-profile-tabs button{flex:1;min-width:0;font-size:14px;padding:10px 5px}.hb-profile-tabs button[aria-selected="true"]{background:#ffd477;color:#251b35}.hb-profile-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin:10px 0}.hb-profile-nav button{width:auto;padding:5px 16px}.hb-profile-page[hidden]{display:none!important}#hbPartnerStage1.hb-embedded-partner{margin:0;padding:0;border:0;background:transparent}#hbPartnerStage1.hb-embedded-partner>h2,#hbPartnerStage1.hb-embedded-partner>p:first-of-type{display:none}
 </style>
 
 <style id="hq-social-v3">#hbExpansion{display:none!important}#hbCommunityFeed{border:0;background:transparent;padding:0!important;margin:22px 0!important}#hbCommunityFeed .hb-community-card{padding:14px!important;border-radius:22px;background:linear-gradient(145deg,#44365e,#302641)}#hbCommunityFeed textarea{background:#29223e;color:#fff;border:1px solid #8874a6;border-radius:18px;padding:14px;font:inherit;resize:vertical;outline:none}#hbCommunityFeed textarea:focus{border-color:#ffda91;box-shadow:0 0 0 3px #ffda9122}.hb-comment-body{background:#514365;border-radius:16px;padding:10px 12px;min-width:0;white-space:pre-wrap}.hb-comment-author{display:flex;align-items:center;gap:7px;color:#ffe39a;font-size:13px;margin-bottom:6px}#hbCommunityFeed .hb-comment-author img{width:28px;height:28px;aspect-ratio:1;border-radius:50%;object-fit:cover;margin:0}#hbHearts .hb-heart{font-size:18px!important;letter-spacing:1px}#hbHearts .hb-heart[aria-pressed=true]{background:#69415e;border-color:#e7a2ba}.hq-complete{border-color:#78dba4;background:#304e49}.hq-complete small{color:#a9f2c5}#hbPartnerStage1{margin:8px 0;padding:8px;border:0;background:transparent}#hbPartnerStage1 h2,#hbPartnerStage1>p:first-of-type,#hbPartnerPreview>strong,#hbPartnerPreviewName{display:none}#hbPartnerPreview{padding:8px;background:transparent;border:0;margin:0}</style>
-<script id="hb-profile-tabs-script">
-(function(){
-const root=document.getElementById('avatarHome'),partner=document.getElementById('hbPartnerStage1');if(!root||!partner)return;
-let selected=0, current=null, start=null;
-function mount(){const panel=root.querySelector('.avatar-panel');if(!panel)return;
-if(current===panel&&panel.querySelector('.hb-profile-tabs'))return;
-current=panel;const details=panel.querySelector('.hb-compact-details');
-const tabs=document.createElement('div');tabs.className='hb-profile-tabs';tabs.setAttribute('role','tablist');
-const pages=[document.createElement('div'),document.createElement('div')];pages.forEach((p,i)=>{p.className='hb-profile-page';p.id='hbProfilePage'+i;p.setAttribute('role','tabpanel')});
-const buttons=[hbProfileCopy()[20],hbUi('partner')].map((label,i)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('role','tab');b.setAttribute('aria-controls',pages[i].id);b.onclick=()=>show(i);tabs.append(b);return b});
-const nav=document.createElement('div');nav.className='hb-profile-nav';const prev=document.createElement('button'),next=document.createElement('button'),dots=document.createElement('span');prev.type=next.type='button';prev.textContent='‹';next.textContent='›';prev.setAttribute('aria-label','이전 페이지');next.setAttribute('aria-label','다음 페이지');prev.onclick=()=>show(0);next.onclick=()=>show(1);nav.append(prev,dots,next);
-function show(i){selected=i;pages.forEach((p,j)=>{p.hidden=i!==j;buttons[j].setAttribute('aria-selected',String(i===j))});dots.textContent=i===0?'● ○  1 / 2':'○ ●  2 / 2';prev.disabled=i===0;next.disabled=i===1;}
-Array.from(panel.children).forEach(el=>{if(el!==details&& !el.classList.contains('avatar-title'))pages[0].append(el)});
-partner.classList.add('hb-embedded-partner');pages[1].append(partner);panel.insertBefore(tabs,details||null);panel.insertBefore(pages[0],details||null);panel.insertBefore(pages[1],details||null);panel.insertBefore(nav,details||null);
-pages.forEach(p=>{p.addEventListener('touchstart',e=>{if(e.target.closest('input,textarea,select,button')){start=null;return}start=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});p.addEventListener('touchend',e=>{if(!start)return;const dx=e.changedTouches[0].clientX-start[0],dy=e.changedTouches[0].clientY-start[1];start=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)show(dx<0?1:0)},{passive:true})});show(selected);
-}
-mount();new MutationObserver(mount).observe(root,{childList:true,subtree:true});
-})();
-</script><style>#hbLifeLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}#hbLifeLinks h2,#hbLifeLinks>a{grid-column:1/-1}#hbLifeLinks details{min-width:0;margin:0}#hbLifeLinks img{aspect-ratio:2/1;object-fit:cover;height:auto}#hbLifeLinks strong{font-size:13px}</style><div id="hbInlineLounge" hidden style="position:fixed;inset:0;z-index:100000;background:#292044"><button onclick="hbCloseInlineLounge()" style="position:absolute;right:12px;top:8px;z-index:2">✕</button><iframe id="hbLoungeFrame" title="Heart Bridge Lounge" style="border:0;width:100%;height:100%" data-srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;ko&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Heart Bridge Music Lounge&lt;/title&gt;&lt;style&gt;*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#292044,#111827);color:#f5f2ff;font:16px system-ui;min-height:100vh}main{max-width:720px;margin:auto;padding:18px}h1{font-size:27px;color:#f6d58e;margin-bottom:4px}p,small{color:#c6bfdc}section{background:#ffffff09;border:1px solid #ffffff24;border-radius:20px;padding:16px;margin:16px 0}button,select,label.pick{background:#40365b;color:white;border:1px solid #77658e;border-radius:12px;padding:12px;font:inherit;cursor:pointer}button.active{background:#f6d58e;color:#241b36}nav{display:flex;gap:8px;flex-wrap:wrap}svg{width:100%;height:auto;display:block}audio{width:100%;margin:15px 0}#price{font-size:32px;font-weight:bold}#status{min-height:40px}a{color:#f6d58e}#tracks{overflow-wrap:anywhere}&lt;/style&gt;&lt;main&gt;&lt;div class=&quot;loungeHead&quot;&gt;&lt;button onclick=&quot;parent.postMessage(&#x27;hb-lounge-close&#x27;,&#x27;*&#x27;)&quot;&gt;← 돌아가기&lt;/button&gt;&lt;small&gt;HEART BRIDGE&lt;/small&gt;&lt;/div&gt;&lt;h1&gt;Heart Bridge Lounge&lt;/h1&gt;&lt;p&gt;음악과 함께하는 휴식 공간&lt;/p&gt;&lt;nav class=&quot;loungeNav&quot;&gt;&lt;button data-view=&quot;music&quot;&gt;♫ 음악&lt;/button&gt;&lt;button data-view=&quot;market&quot;&gt;📈 차트&lt;/button&gt;&lt;button data-view=&quot;games&quot;&gt;🎮 게임&lt;/button&gt;&lt;/nav&gt;&lt;section id=&quot;music&quot;&gt;&lt;h2&gt;♫ Music player&lt;/h2&gt;&lt;p id=&quot;tracks&quot;&gt;기본 음악 9곡 · 재생 버튼을 눌러주세요.&lt;/p&gt;&lt;label class=&quot;pick&quot;&gt;음악 추가 &lt;input id=&quot;files&quot; type=&quot;file&quot; accept=&quot;audio/*,.mp3&quot; multiple hidden&gt;&lt;/label&gt;&lt;select id=&quot;playlist&quot; aria-label=&quot;곡 선택&quot; style=&quot;width:100%;margin-top:12px&quot;&gt;&lt;/select&gt;&lt;audio id=&quot;audio&quot; controls preload=&quot;metadata&quot;&gt;&lt;/audio&gt;&lt;nav&gt;&lt;button id=&quot;prev&quot;&gt;이전 곡&lt;/button&gt;&lt;button id=&quot;next&quot;&gt;다음 곡&lt;/button&gt;&lt;button id=&quot;repeat&quot;&gt;반복: 전체&lt;/button&gt;&lt;/nav&gt;&lt;p class=&quot;musicInfo&quot;&gt;&lt;small&gt;기본 음악 9곡 제공 · 추가한 개인 음악은 기기에서만 재생됩니다.&lt;/small&gt;&lt;/p&gt;&lt;/section&gt;&lt;section id=&quot;market&quot; hidden&gt;&lt;div id=&quot;hbChartVisual&quot;&gt;&lt;div id=&quot;hbChartTop&quot;&gt;&lt;nav id=&quot;coins&quot;&gt;&lt;/nav&gt;&lt;p id=&quot;name&quot;&gt;&lt;/p&gt;&lt;div id=&quot;price&quot;&gt;—&lt;/div&gt;&lt;/div&gt;&lt;small id=&quot;status&quot; role=&quot;status&quot;&gt;시세 연결 중…&lt;/small&gt;&lt;svg id=&quot;chart&quot; viewBox=&quot;0 0 600 240&quot; aria-label=&quot;OHLC 캔들 차트&quot;&gt;&lt;/svg&gt;&lt;div id=&quot;hbChartControls&quot;&gt;&lt;nav id=&quot;periods&quot; style=&quot;margin:10px 0&quot;&gt;&lt;/nav&gt;&lt;small id=&quot;chartnote&quot;&gt;USD · CoinGecko OHLC · 60초마다 갱신&lt;/small&gt;&lt;p id=&quot;hbChartSource&quot;&gt;&lt;a id=&quot;source&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;외부 시세 확인&lt;/a&gt; &lt;button id=&quot;refresh&quot;&gt;새로고침&lt;/button&gt;&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;div id=&quot;hbChartComments&quot;&gt;
+<script id="hb-profile-tabs-script">/* Profile and partner disclosures are mounted in the login panel below. */</script><style>#hbLifeLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}#hbLifeLinks h2,#hbLifeLinks>a{grid-column:1/-1}#hbLifeLinks details{min-width:0;margin:0}#hbLifeLinks img{aspect-ratio:2/1;object-fit:cover;height:auto}#hbLifeLinks strong{font-size:13px}</style><div id="hbInlineLounge" hidden style="position:fixed;inset:0;z-index:100000;background:#292044"><button onclick="hbCloseInlineLounge()" style="position:absolute;right:12px;top:8px;z-index:2">✕</button><iframe id="hbLoungeFrame" title="Heart Bridge Lounge" style="border:0;width:100%;height:100%" data-srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;ko&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Heart Bridge Music Lounge&lt;/title&gt;&lt;style&gt;*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#292044,#111827);color:#f5f2ff;font:16px system-ui;min-height:100vh}main{max-width:720px;margin:auto;padding:18px}h1{font-size:27px;color:#f6d58e;margin-bottom:4px}p,small{color:#c6bfdc}section{background:#ffffff09;border:1px solid #ffffff24;border-radius:20px;padding:16px;margin:16px 0}button,select,label.pick{background:#40365b;color:white;border:1px solid #77658e;border-radius:12px;padding:12px;font:inherit;cursor:pointer}button.active{background:#f6d58e;color:#241b36}nav{display:flex;gap:8px;flex-wrap:wrap}svg{width:100%;height:auto;display:block}audio{width:100%;margin:15px 0}#price{font-size:32px;font-weight:bold}#status{min-height:40px}a{color:#f6d58e}#tracks{overflow-wrap:anywhere}&lt;/style&gt;&lt;main&gt;&lt;div class=&quot;loungeHead&quot;&gt;&lt;button onclick=&quot;parent.postMessage(&#x27;hb-lounge-close&#x27;,&#x27;*&#x27;)&quot;&gt;← 돌아가기&lt;/button&gt;&lt;small&gt;HEART BRIDGE&lt;/small&gt;&lt;/div&gt;&lt;h1&gt;Heart Bridge Lounge&lt;/h1&gt;&lt;p&gt;음악과 함께하는 휴식 공간&lt;/p&gt;&lt;nav class=&quot;loungeNav&quot;&gt;&lt;button data-view=&quot;music&quot;&gt;♫ 음악&lt;/button&gt;&lt;button data-view=&quot;market&quot;&gt;📈 차트&lt;/button&gt;&lt;button data-view=&quot;games&quot;&gt;🎮 게임&lt;/button&gt;&lt;/nav&gt;&lt;section id=&quot;music&quot;&gt;&lt;h2&gt;♫ Music player&lt;/h2&gt;&lt;p id=&quot;tracks&quot;&gt;기본 음악 9곡 · 재생 버튼을 눌러주세요.&lt;/p&gt;&lt;label class=&quot;pick&quot;&gt;음악 추가 &lt;input id=&quot;files&quot; type=&quot;file&quot; accept=&quot;audio/*,.mp3&quot; multiple hidden&gt;&lt;/label&gt;&lt;select id=&quot;playlist&quot; aria-label=&quot;곡 선택&quot; style=&quot;width:100%;margin-top:12px&quot;&gt;&lt;/select&gt;&lt;audio id=&quot;audio&quot; controls preload=&quot;metadata&quot;&gt;&lt;/audio&gt;&lt;nav&gt;&lt;button id=&quot;prev&quot;&gt;이전 곡&lt;/button&gt;&lt;button id=&quot;next&quot;&gt;다음 곡&lt;/button&gt;&lt;button id=&quot;repeat&quot;&gt;반복: 전체&lt;/button&gt;&lt;/nav&gt;&lt;p class=&quot;musicInfo&quot;&gt;&lt;small&gt;기본 음악 9곡 제공 · 추가한 개인 음악은 기기에서만 재생됩니다.&lt;/small&gt;&lt;/p&gt;&lt;/section&gt;&lt;section id=&quot;market&quot; hidden&gt;&lt;div id=&quot;hbChartVisual&quot;&gt;&lt;div id=&quot;hbChartTop&quot;&gt;&lt;nav id=&quot;coins&quot;&gt;&lt;/nav&gt;&lt;p id=&quot;name&quot;&gt;&lt;/p&gt;&lt;div id=&quot;price&quot;&gt;—&lt;/div&gt;&lt;/div&gt;&lt;small id=&quot;status&quot; role=&quot;status&quot;&gt;시세 연결 중…&lt;/small&gt;&lt;svg id=&quot;chart&quot; viewBox=&quot;0 0 600 240&quot; aria-label=&quot;OHLC 캔들 차트&quot;&gt;&lt;/svg&gt;&lt;div id=&quot;hbChartControls&quot;&gt;&lt;nav id=&quot;periods&quot; style=&quot;margin:10px 0&quot;&gt;&lt;/nav&gt;&lt;small id=&quot;chartnote&quot;&gt;USD · CoinGecko OHLC · 60초마다 갱신&lt;/small&gt;&lt;p id=&quot;hbChartSource&quot;&gt;&lt;a id=&quot;source&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;외부 시세 확인&lt;/a&gt; &lt;button id=&quot;refresh&quot;&gt;새로고침&lt;/button&gt;&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;div id=&quot;hbChartComments&quot;&gt;
  &lt;div class=&quot;hb-chart-comment-title&quot;&gt;&lt;h2 id=&quot;hbChartCommentTitle&quot;&gt;&lt;/h2&gt;&lt;span id=&quot;hbChartCommentCount&quot;&gt;&lt;/span&gt;&lt;/div&gt;
  &lt;p id=&quot;hbChartCommentHint&quot;&gt;&lt;/p&gt;
  &lt;p id=&quot;hbChartCommentLocal&quot;&gt;&lt;/p&gt;
@@ -1538,5 +1521,82 @@ body.hq-learning-focus #hqSuggestionFooter,body.hq-lounge-focus #hqSuggestionFoo
  share.addEventListener('click',async()=>{const v=input.value.trim();if(!v){input.focus();return}try{if(navigator.share){await navigator.share({title:'HANGUL QUEST',text:v});return}}catch(_){}input.focus();input.select()});
  copy.addEventListener('click',async()=>{const v=input.value.trim();if(!v){input.focus();return}try{await navigator.clipboard.writeText(v)}catch(_){input.focus();input.select();try{document.execCommand('copy')}catch(_){}}});
  document.addEventListener('hb-main-language',localize);document.getElementById('hqLang').addEventListener('change',localize);localize();
+})();
+</script>
+
+<style id="hb-mobile-profile-fix-1205">
+:root{--hb-bottom-clearance:12px}
+@media(max-width:850px), (pointer:coarse){:root{--hb-bottom-clearance:max(56px,calc(env(safe-area-inset-bottom,0px) + 16px))}}
+#game:not([hidden]){top:var(--hb-visible-top,0px);bottom:auto;height:var(--hb-visible-height,100dvh);max-height:var(--hb-visible-height,100dvh)}
+#hqGameShell{height:100%;max-height:100%;padding-bottom:var(--hb-bottom-clearance);box-sizing:border-box}
+#hqGameBody{flex:1 1 auto;min-height:0;overflow-y:auto;scroll-padding-bottom:8px;justify-content:flex-start}
+#game #hqGameResult{flex:0 0 auto;min-height:0;padding:8px 10px}
+#game #hqGameResult[hidden]{display:none!important}
+#game #hqAirportAudioStatus[data-state="ready"]{display:none!important}
+#game #scene{min-height:0}
+#game #scene img{height:clamp(76px,calc(var(--hb-visible-height,100dvh)*.22),185px);max-height:none;object-fit:contain}
+#game #options button,#game #check{min-height:44px}
+#game #hqGameFooter{flex:0 0 auto;min-height:44px}
+@media(max-width:380px){#game #back{padding:7px 8px}#game #stage{font-size:17px}}
+#hqSuggestionFooter{margin-bottom:0;padding-bottom:max(22px,var(--hb-bottom-clearance));box-sizing:border-box}
+#hqSuggestionFooterOpen{min-height:44px;max-width:100%}
+#hbMainnetPanel .hb-account-disclosure{margin-top:10px;border:1px solid #75658e;border-radius:12px;background:#302744;overflow:hidden}
+#hbMainnetPanel .hb-account-disclosure>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:5px;padding:10px 12px;color:#ffe39a;font-size:13px;font-weight:700;list-style:none;overflow-wrap:anywhere}
+#hbMainnetPanel .hb-account-disclosure>summary::-webkit-details-marker{display:none}
+#hbMainnetPanel .hb-account-disclosure>summary::after{content:"▾";margin-inline-start:auto;color:#d9cdeb}
+#hbMainnetPanel .hb-account-disclosure[open]>summary::after{content:"▴"}
+#hbMainnetPanel .hb-account-disclosure:not([open])>div,#hbMainnetPanel .hb-account-disclosure:not([open])>section{display:none!important}
+#hbMainnetPanel #avatarHome{padding:0 8px 8px;min-width:0}
+#hbMainnetPanel #avatarHome .avatar-panel{margin:0;padding:8px;border:0;background:transparent;min-width:0}
+#hbMainnetPanel #avatarHome .avatar-title{display:none}
+#hbMainnetPanel #hbPartnerStage1{margin:0;padding:8px 12px}
+#hbMainnetPanel #hbPartnerStage1>h2{display:none}
+#hbMainnetPanel .hb-account-disclosure input,#hbMainnetPanel .hb-account-disclosure textarea,#hbMainnetPanel .hb-account-disclosure select{max-width:100%;min-width:0}
+</style>
+<script id="hb-mobile-profile-fix-script-1205">
+(function(){
+ const doc=document, root=doc.documentElement, game=doc.getElementById('game'), body=doc.getElementById('hqGameBody');
+ const result=doc.getElementById('hqGameResult'),feedback=doc.getElementById('feedback'),sentence=doc.getElementById('sentence');
+ const life=doc.getElementById('hqLifeInfo'),audio=doc.getElementById('hqAirportAudioPanel'),status=doc.getElementById('hqAirportAudioStatus'),nativeAudio=doc.getElementById('hqAirportNativeAudio');
+ function measure(){
+  const vv=window.visualViewport;
+  const h=Math.min(window.innerHeight||Infinity,root.clientHeight||Infinity,vv?.height||Infinity);
+  if(Number.isFinite(h)&&h>0)root.style.setProperty('--hb-visible-height',Math.floor(h)+'px');
+  root.style.setProperty('--hb-visible-top',Math.max(0,Math.floor(vv?.offsetTop||0))+'px');
+ }
+ let frame=0;
+ function resize(){cancelAnimationFrame(frame);frame=requestAnimationFrame(measure)}
+ measure();window.addEventListener('resize',resize,{passive:true});window.addEventListener('orientationchange',resize,{passive:true});window.visualViewport?.addEventListener('resize',resize,{passive:true});window.visualViewport?.addEventListener('scroll',resize,{passive:true});
+ function resultVisibility(){
+  const audioVisible=!audio.hidden&&(!nativeAudio.hidden||!['ready',''].includes(status.dataset.state||''));
+  const show=!!feedback.textContent.trim()||feedback.children.length>0||!sentence.hidden||!life.hidden||audioVisible;
+  if(result.hidden===show)result.hidden=!show;
+ }
+ new MutationObserver(resultVisibility).observe(result,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-state']});
+ resultVisibility();
+ doc.getElementById('check').addEventListener('click',()=>{
+  resultVisibility();
+  if(!game.hidden&&!result.hidden){requestAnimationFrame(()=>{
+    if(result.getBoundingClientRect().bottom>body.getBoundingClientRect().bottom+2)body.scrollTo({top:Math.max(0,body.scrollTop+result.getBoundingClientRect().top-body.getBoundingClientRect().top),behavior:'instant'});
+  })}
+ });
+ const login=doc.getElementById('hbMainnetPanel'),profile=doc.getElementById('avatarHome'),partner=doc.getElementById('hbPartnerStage1');
+ if(!login||!profile)return;
+ function disclosure(id,content){
+  const details=doc.createElement('details');details.id=id;details.className='hb-account-disclosure';
+  const summary=doc.createElement('summary');details.append(summary,content);login.append(details);return {details,summary};
+ }
+ const p=disclosure('hbAccountProfile',profile), c=partner?disclosure('hbAccountPartner',partner):null;
+ function localize(){
+  p.summary.textContent='👤 '+hbProfileCopy()[20];
+  if(c)c.summary.textContent='🤝 '+hbUi('partner');
+ }
+ localize();doc.getElementById('hqLang').addEventListener('change',localize);doc.addEventListener('hb-main-language',localize);new MutationObserver(localize).observe(root,{attributes:true,attributeFilter:['lang']});
+ doc.addEventListener('hb-profile-saved',()=>{
+  p.details.open=false;p.summary.focus({preventScroll:true});
+  requestAnimationFrame(()=>p.summary.scrollIntoView({block:'nearest',behavior:'instant'}));
+ });
+ // No personal fields or photo shown by default, including after language changes.
+ p.details.open=false;if(c)c.details.open=false;
 })();
 </script>
