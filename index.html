@@ -1185,6 +1185,7 @@ panel.id='hbMainnetPanel';
 panel.className='panel';
 panel.innerHTML='<strong>HEART BRIDGE · Pi Mainnet</strong><p class="muted">무료 체험판 · Pi 결제 없음 / Free preview · No Pi payments</p><button class="wide gold" type="button" id="hbMainLogin">Pi 로그인 / Sign in</button><p id="hbMainLoginState" role="status" style="color:#9ce7ad;overflow-wrap:anywhere" hidden></p><p id="hbMainStatus" role="status" style="overflow-wrap:anywhere">Pi 브라우저에서 로그인할 수 있습니다. / Sign in with Pi Browser.</p><small>학습 및 포인트는 이 기기에 저장됩니다. / Learning and points remain on this device.</small><p style="margin-bottom:0"><a style="color:#ffe39a" href="/privacy.html">Privacy Policy / 개인정보처리방침</a> · <a style="color:#ffe39a" href="/terms.html">Terms / 이용약관</a></p>';
 host.prepend(panel);
+const memberEntry=document.createElement('a');memberEntry.className='hb-real-pilot-link';memberEntry.href='/love-letter/';memberEntry.textContent='회원 가입 · 우리들의 일상 / Join · Daily life';memberEntry.style.cssText='display:block;text-align:center;background:#ffda88;color:#281d35;font-weight:bold;padding:12px;border-radius:12px;margin:10px 0';panel.append(memberEntry);
 const login=panel.querySelector('#hbMainLogin');
 const loginState=panel.querySelector('#hbMainLoginState');
 const status=panel.querySelector('#hbMainStatus');
