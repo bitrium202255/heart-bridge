@@ -1197,13 +1197,21 @@ let realFeedPanel=null,realFeedList=null,realFeedStatus=null,realFeedSeq=0;
 if(realFeedHost){
  realFeedPanel=document.createElement('section');realFeedPanel.id='hbRealMemberFeedV67';realFeedPanel.style.cssText='border:1px solid #8d78ad;border-radius:14px;padding:12px;margin:12px 0;background:#29213f;';
  const heading=document.createElement('h3');heading.textContent='📸 실제 회원 일상 / Member posts';
- const hint=document.createElement('p');hint.textContent='내 글은 바로 확인할 수 있어요. 다른 회원에게는 승인된 글만 공개됩니다. / Your posts appear here; only approved posts are shared.';hint.style.fontSize='13px';
+ const hint=document.createElement('p');hint.textContent='회원의 일상을 자유롭게 공유하고 댓글을 남겨요. / Share your daily life with members.';hint.style.fontSize='13px';
  const add=document.createElement('button');add.type='button';add.className='gold';add.textContent='📸 내 일상 올리기 / Post';add.onclick=()=>bridgeOpen('daily');
  const refresh=document.createElement('button');refresh.type='button';refresh.textContent='새로고침 / Refresh';refresh.onclick=()=>refreshRealFeed();
  realFeedStatus=document.createElement('p');realFeedStatus.setAttribute('role','status');realFeedStatus.textContent='Pi 로그인 후 이용 / Sign in with Pi';
- realFeedList=document.createElement('div');realFeedPanel.append(heading,hint,add,refresh,realFeedStatus,realFeedList);
+ realFeedList=document.createElement('div');const exchange=document.createElement('button');exchange.type='button';exchange.textContent='💌 회원 매칭 · 대화 / Matches · Chat';exchange.onclick=()=>bridgeOpen('daily');realFeedPanel.append(heading,hint,add,exchange,refresh,realFeedStatus,realFeedList);
  realFeedHost.insertBefore(realFeedPanel,realFeedHost.querySelector('#hbCommunityTabs'));
 }
+function socialControls(card,post,own,api,refresh,ko=true){
+ const tr=(a,b)=>ko?a:b;const box=document.createElement('div');const open=document.createElement('button');open.type='button';open.textContent=tr('❤️ 좋아요 · 댓글','❤️ Likes · Comments');const content=document.createElement('div');content.hidden=true;box.append(open,content);card.append(box);
+ let busy=false;const status=document.createElement('p');status.setAttribute('role','status');
+ async function draw(){if(busy)return;busy=true;try{const d=await api('comments',{id:post.id});content.hidden=false;content.replaceChildren();const like=document.createElement('button');like.type='button';like.textContent=(d.liked?'❤️ ':'🤍 ')+d.likes;like.onclick=()=>run('like',{id:post.id,liked:!d.liked});content.append(like);for(const c of d.comments){const item=document.createElement('div');const label=document.createElement('strong');label.textContent=c.nickname||('Member '+String(c.public_id).slice(0,8));const body=document.createElement('p');body.textContent=c.body;item.append(label,body);const b=document.createElement('button');b.type='button';b.textContent=c.mine?tr('삭제','Delete'):tr('신고','Report');b.onclick=()=>{if(confirm(b.textContent+'?'))run(c.mine?'comment-remove':'comment-report',{id:c.id});};item.append(b);content.append(item);}const input=document.createElement('textarea');input.maxLength=500;input.rows=2;input.placeholder=tr('댓글을 입력하세요','Write a comment');const send=document.createElement('button');send.type='button';send.textContent=tr('댓글 등록','Post comment');send.onclick=()=>{const body=input.value.trim();if(body)run('comment-add',{id:post.id,body});};content.append(input,send,status);status.textContent='';}catch(e){content.hidden=false;content.append(status);status.textContent=tr('처리 실패','Unable to complete')+' ['+(e.message||'error')+']';}finally{busy=false;}}
+ async function run(a,d){if(busy)return;busy=true;try{await api(a,d);}catch(e){status.textContent=tr('처리 실패','Unable to complete')+' ['+(e.message||'error')+']';return;}finally{busy=false;}await draw();}
+ open.onclick=()=>{if(!content.hidden){content.hidden=true;return;}draw();};
+}
+async function socialMainApi(action,data){const r=await fetch('/love-letter/api/members/'+action,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',body:JSON.stringify({accessToken:bridgeToken,...data})});const d=await r.json();if(!r.ok)throw Error(d.error||'request_failed');return d;}
 async function refreshRealFeed(){
  if(!realFeedList||!signedIn||!bridgeToken)return;
  const seq=++realFeedSeq, token=bridgeToken;
@@ -1212,17 +1220,17 @@ async function refreshRealFeed(){
  const data=await r.json();if(seq!==realFeedSeq||token!==bridgeToken)return;
  realFeedList.replaceChildren();
  if(!r.ok){realFeedStatus.textContent=data.error==='registration_required'?'회원 가입 후 일상을 올려 보세요. / Join to post.':'일상 불러오기 실패 · 새로고침 / Unable to load; refresh';return;}
- const states={draft:'비공개 / Private',pending_review:'검토 중 / In review',published:'승인됨 / Approved',rejected:'반려 / Rejected'};
+ const states={draft:'비공개 / Private',pending_review:'검토 중 / In review',published:'공개 / Published',rejected:'반려 / Rejected'};
  function group(label,posts,own){const h=document.createElement('h4');h.textContent=label;realFeedList.append(h);if(!posts.length){const p=document.createElement('p');p.textContent='아직 게시글이 없어요. / No posts yet.';realFeedList.append(p);}
- for(const post of posts){const card=document.createElement('article');card.style.cssText='padding:10px 0;border-top:1px solid #69577f';const title=document.createElement('strong');title.textContent=own?'내 글 · '+(states[post.state]||'비공개 / Private'):(post.nickname||'Member');const text=document.createElement('p');text.textContent=post.body||'';text.style.whiteSpace='pre-wrap';card.append(title,text);if(typeof post.photo==='string'&&/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(post.photo)){const img=document.createElement('img');img.src='data:image/jpeg;base64,'+post.photo;img.alt='Daily photo';img.loading='lazy';img.style.cssText='display:block;width:100%;max-height:360px;object-fit:contain;border-radius:10px;';card.append(img);}realFeedList.append(card);}}
+ for(const post of posts){const card=document.createElement('article');card.style.cssText='padding:10px 0;border-top:1px solid #69577f';const title=document.createElement('strong');title.textContent=own?'내 글 · '+(states[post.state]||'비공개 / Private'):(post.nickname||'Member');const text=document.createElement('p');text.textContent=post.body||'';text.style.whiteSpace='pre-wrap';card.append(title,text);if(typeof post.photo==='string'&&/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(post.photo)){const img=document.createElement('img');img.src='data:image/jpeg;base64,'+post.photo;img.alt='Daily photo';img.loading='lazy';img.style.cssText='display:block;width:100%;max-height:360px;object-fit:contain;border-radius:10px;';card.append(img);}if(!own){const btn=document.createElement('button');btn.type='button';btn.className='gold';btn.textContent='💌 매칭 신청 / Request match';btn.onclick=()=>{if(data.status!=='active'){alert('개인 교류는 성인 확인 후 이용할 수 있습니다. / Private exchange requires adult verification.');return;}bridgeOpen('daily',post.id);};card.append(btn);for(const [label,a,params] of [['신고 / Report','report',{id:post.id}],['차단 / Block','social-block',{publicId:post.public_id}]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{if(!confirm(label+'?'))return;try{await socialMainApi(a,params);await refreshRealFeed();}catch(e){alert(e.message);}};card.append(b);}}if(!own||post.state==='published')socialControls(card,post,own,socialMainApi,null,document.documentElement.lang==='ko');realFeedList.append(card);}}
  group('내 게시글 / My posts',Array.isArray(data.own)?data.own:[],true);group('다른 회원 게시글 / Member posts',Array.isArray(data.shared)?data.shared:[],false);
- realFeedStatus.textContent=data.status==='pending'?'성인 확인 대기 · 내 글만 표시 / Verification pending · Private posts only':'';
+ realFeedStatus.textContent=data.status==='pending'?'일상 이용 가능 · 개인 교류는 확인 후 / Feed available · Private exchange after verification':'';
  }catch{if(seq===realFeedSeq)realFeedStatus.textContent='일상 불러오기 실패 · 새로고침 / Unable to load; refresh';}
 }
 
 function bridgeClose(){bridgePending=false;bridgeReady=false;if(bridgeOverlay){bridgeOverlay.remove();bridgeOverlay=null;bridgeFrame=null;document.body.style.overflow=bridgeOldOverflow;} }
 let bridgeOldOverflow='',bridgeView='letter';
-function bridgeOpen(view=bridgeView){
+function bridgeOpen(view=bridgeView,postId=null){
  bridgeView=view;
  if(location.origin!==origin){say('등록된 메인넷 주소에서 이용해 주세요 / Open the registered Mainnet URL.');panel.scrollIntoView({block:'start'});return;}
  if(!signedIn||!bridgeToken){bridgePending=true;panel.scrollIntoView({block:'start'});say('LOVE LETTER 이용을 위해 위 Pi 로그인을 먼저 완료해 주세요. / Sign in above to open LOVE LETTER.');return;}
@@ -1232,7 +1240,7 @@ function bridgeOpen(view=bridgeView){
  const bar=document.createElement('div');bar.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:6px 12px;color:#ffda88;gap:10px;';const title=document.createElement('strong');title.textContent=bridgeView==='daily'?'📸 HEART BRIDGE · 우리들의 일상 / Daily life':'♡ HEART BRIDGE · LOVE LETTER';
  const close=document.createElement('button');close.type='button';close.textContent='닫기 / Close';close.style.cssText='padding:8px 12px;min-width:0;width:auto;margin:0;';close.onclick=()=>{bridgeClose();if(bridgeView==='daily')refreshRealFeed();};bar.append(title,close);
  const frame=document.createElement('iframe');frame.title='LOVE LETTER';frame.style.cssText='display:block;border:0;flex:1;min-height:0;width:100%;background:#2e2247';frame.setAttribute('allow',"microphone 'self'; camera 'none'");frame.referrerPolicy='no-referrer';
- bridgeOverlay=wrap;bridgeFrame=frame;bridgeReady=false;wrap.append(bar,frame);document.body.append(wrap);frame.src=bridgeRoute+(bridgeView==='daily'?'?view=daily':'');close.focus();
+ bridgeOverlay=wrap;bridgeFrame=frame;bridgeReady=false;wrap.append(bar,frame);document.body.append(wrap);frame.src=bridgeRoute+(bridgeView==='daily'?'?view=daily'+(postId?'&post='+encodeURIComponent(postId):''):'');close.focus();
 }
 document.addEventListener('click',e=>{const a=e.target.closest?.('a.hb-real-pilot-link');if(!a)return;e.preventDefault();bridgeOpen(new URL(a.href,location.href).searchParams.get('view')==='daily'?'daily':'letter');});
 window.addEventListener('message',e=>{if(e.origin!==origin||!bridgeFrame||e.source!==bridgeFrame.contentWindow||!bridgeToken||!signedIn)return;const d=e.data;if(d?.channel!=='HB_LOVE_V63')return;if(d.kind==='feed_changed'){refreshRealFeed();return;}if(d.kind!=='ready'||bridgeReady)return;bridgeReady=true;e.source.postMessage({channel:'HB_LOVE_V63',kind:'auth',accessToken:bridgeToken},origin);});
