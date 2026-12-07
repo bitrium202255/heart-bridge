@@ -6,7 +6,7 @@ const PREFIX='/love-letter';
 const GET=new Set(['/api/learning','/api/points','/api/matches','/api/conversations','/api/inbox','/api/history','/api/voice']);
 const POST=new Set(['/api/login','/api/learning/answer','/api/logout','/api/profile','/api/request','/api/respond','/api/finish','/api/block','/api/send','/api/read','/api/delete','/api/voice-consent','/api/voice-send']);
 const baseHeaders={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Permissions-Policy':'camera=(), microphone=(self), geolocation=()'};
-const csp="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; frame-src https://heart-bridge-quest-pilot.pages.dev; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+const csp="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; frame-src https://heart-bridge-quest-pilot.pages.dev; frame-ancestors 'self' https://app-cdn.minepi.com; object-src 'none'; base-uri 'none'; form-action 'none'";
 const error=(code,status)=>Response.json({error:code},{status,headers:baseHeaders});
 function asset(value,type){return new Response(value,{headers:{...baseHeaders,'Content-Type':type,'Content-Security-Policy':csp}});}
 export async function onRequest({request,env}){
