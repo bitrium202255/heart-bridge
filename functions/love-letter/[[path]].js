@@ -23,7 +23,8 @@ async function membersRequest(request,env,path){
  }catch{return error('invalid_input',400);}
  if(!data||typeof data.accessToken!=='string'||!/^\S{1,4096}$/.test(data.accessToken))return error('login_required',401);
  let me;const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{
-  const r=await fetch('https://api.minepi.com/v2/me',{headers:{Authorization:'Bearer '+data.accessToken},redirect:'error',signal:controller.signal});
+  const r=await fetch('https://api.minepi.com/v2/me',{headers:{Authorization:'Bearer '+data.accessToken},redirect:'manual',signal:controller.signal});
+  if([301,302,303,307,308].includes(r.status))return error('pi_redirect_blocked',502);
   if(!r.ok)return error('pi_verification_failed',r.status===401||r.status===403?401:502);
   me=await r.json();
  }catch{return error('pi_unavailable',502);}finally{clearTimeout(timer);}
