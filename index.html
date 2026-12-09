@@ -552,6 +552,9 @@ const sync78=()=>{role78.parentElement.hidden=p78.value!=='learn';role78.disable
 const share78=document.createElement('label'),cb78=document.createElement('input');cb78.type='checkbox';cb78.dataset.hbVisibility='v78';share78.append(cb78,document.createTextNode(' '+w78[13]));share78.style.cssText='display:flex;gap:8px;align-items:flex-start';cb78.style.cssText='width:auto;margin:3px 0;flex:none';form.append(share78);const note78=document.createElement('div');note78.className='hb-note';note78.textContent=w78[14];form.append(note78);
 extraForm(form);let note=document.createElement('div');note.className='hb-note';note.textContent='🔒 '+({"ko": "기본 정보는 이 기기에만 저장됩니다. 위 공개 동의를 선택한 경우 닉네임·사진과 교류 조건만 서버에 저장합니다. 실제 KYC 검증은 하지 않습니다.", "en": "Basic information stays on this device. Only the explicitly shared nickname, photo and exchange preferences are stored on the server. KYC is not verified here.", "ja": "基本情報は端末に保存されます。公開同意を選んだ場合のみニックネーム・写真・交流条件がサーバーに保存されます。KYCは未検証です。", "zh": "基本资料保存在此设备。仅在同意公开时将昵称、照片和交流条件保存至服务器。此处不核验KYC。", "th": "ข้อมูลพื้นฐานอยู่ในอุปกรณ์นี้ เฉพาะชื่อเล่น รูป และเงื่อนไขที่ยินยอมแชร์เท่านั้นที่จะบันทึกบนเซิร์ฟเวอร์ ที่นี่ไม่ได้ตรวจสอบ KYC"}[hqLang]||x[15]);form.append(note);let status=document.createElement('div');status.className='hb-saved';status.setAttribute('role','status');let save=document.createElement('button');save.textContent='💾 '+x[14];save.onclick=async()=>{if(cb78.checked&&(!name.value.trim()||!p78.value||!g78.value||(p78.value==='learn'&&!role78.value))){status.textContent='⚠️ '+w78[25];return;}const extras=collectExtras(form);if(!extras){status.textContent='⚠️ '+ec()[16];return}for(let el of form.querySelectorAll('input,select,textarea'))if(!el.dataset.hbExtra&&!el.dataset.hbVisibility)el.dispatchEvent(new Event('change'));profile.extrasV1=extras;profile.saved=true;if(!persist()){status.textContent='⚠️ '+hbUi('storageError');return}if(cb78.checked){save.disabled=true;try{if(!window.hb78Publish)throw Error('login_required');await window.hb78Publish({nickname:profile.name,gender:profile.gender||'unspecified',purpose:p78.value,partner:g78.value,role:p78.value==='learn'?role78.value:'none',photo:avatarChoice==='photo'?avatarPhoto:''});alert(w78[15]);}catch(e){status.textContent='⚠️ '+w78[16]+' ['+(e.message||'error')+']';save.disabled=false;return}}editing=false;avatarDraw();document.dispatchEvent(new Event('hb-profile-saved'))};form.append(save,status);panel.append(form)
 };
+window.hb78DeleteOwnProfile=async()=>{if(!window.hb78ClearOwnProfile)throw Error('login_required');await window.hb78ClearOwnProfile();const next={};for(const k of ['nationality','interestCountry'])if(profile[k])next[k]=profile[k];localStorage.setItem(STORAGE,JSON.stringify(next));localStorage.removeItem('hq_avatar_photo');localStorage.setItem('hq_avatar_choice','male');profile=next;avatarPhoto='';avatarChoice='male';editing=true;avatarDraw();avatarBattleDraw();document.dispatchEvent(new Event('hb-profile-saved'));await window.hb78RefreshOwnProfileFeed?.();};
+// V78.3: compact, device-local own profile preview; no publishing or changes to saved data.
+window.hb783CompactProfile=function(){const x=t(),wrap=document.createElement('div');wrap.className='hb783-own-row';const pic=document.createElement('div');pic.className='avatar-portrait';pic.append(avatarFace());enablePhotoZoom(pic.querySelector('img'));const info=document.createElement('div');info.className='hb783-own-info';const name=document.createElement('strong');name.textContent=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim():x[21];info.append(name);const purpose=hb78PurposeLabel(profile.exchangePurpose),preferred=hb78W()[({male:6,female:7,any:8})[profile.exchangePartner]]||'';const desc=[purpose,preferred].filter(Boolean).join(' · ');if(desc){const small=document.createElement('small');small.textContent=desc;info.append(small)}wrap.append(pic,info);return wrap};
 window.hbSyncSetupProfile=function(next){Object.assign(profile,next)};window.hbRefreshSummary=function(){if(!editing)avatarDraw()};
 const select=document.getElementById('hqLang');if(select&&!select.querySelector('option[value="zh"]')){let o=document.createElement('option');o.value='zh';o.textContent='🇨🇳 中文';select.append(o)}
 // Chinese profile interface available; quest question bank falls back to English.
@@ -1343,6 +1346,8 @@ function socialControls(card,post,own,api,refresh,ko=true){
 async function socialMainApi(action,data){const r=await fetch('/love-letter/api/members/'+action,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',body:JSON.stringify({accessToken:bridgeToken,...data})});const d=await r.json();if(!r.ok)throw Error(d.error||'request_failed');return d;}
 // V78: publish only the explicit public fields; private local extras never leave the device.
 async function hb78Photo(raw){if(!raw)return '';if(!/^data:image\/jpeg;base64,/.test(raw))throw Error('invalid_photo');const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=raw;});const c=document.createElement('canvas');const scale=Math.min(1,240/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);for(const quality of [.75,.55,.35]){const v=c.toDataURL('image/jpeg',quality).split(',')[1];if(v&&v.length<=48000)return v;}throw Error('photo_too_large');}
+window.hb78ClearOwnProfile=async()=>{if(!signedIn||!bridgeToken||location.origin!==origin)throw Error('login_required');try{await socialMainApi('exchange-profile',{mode:'clear',consent:true});}catch(e){if(e.message!=='registration_required')throw e;}};
+window.hb78RefreshOwnProfileFeed=()=>refreshRealFeed();
 window.hb78Publish=async p=>{if(!signedIn||!bridgeToken||location.origin!==origin)throw Error('login_required');const token=bridgeToken,photo=await hb78Photo(p.photo);if(token!==bridgeToken||!signedIn)throw Error('login_required');await socialMainApi('exchange-profile',{mode:'save',nickname:p.nickname,gender:p.gender,purpose:p.purpose,partner:p.partner,role:p.role,photo,consent:true});await refreshRealFeed();};
 // V77: group visible posts by the server-issued public member ID, never by nickname.
 const hb77FeedWords={ko:['회원','내 닉네임 설정','회원 게시판에 공개할 닉네임 (최대 40자)','이 닉네임을 다른 등록 회원에게 공개할까요?','닉네임 저장 완료','사진 확대','닫기','게시글','전체 일상 보기','내 일상','닉네임 미설정','사진','닉네임을 저장하려면 V77 서버 업데이트가 필요합니다.'],en:['Member','Set my nickname','Nickname displayed to registered members (max 40 characters)','Share this nickname with other registered members?','Nickname saved','Enlarge photo','Close','posts','View all daily posts','My daily life','Nickname not set','Photo','V77 server update is needed to save a nickname.'],ja:['会員','ニックネーム設定','会員に公開するニックネーム（40文字以内）','このニックネームを他の登録会員に公開しますか？','保存しました','写真を拡大','閉じる','件の投稿','日常の投稿をすべて見る','自分の日常','ニックネーム未設定','写真','ニックネームの保存にはV77サーバーの更新が必要です。'],zh:['会员','设置昵称','向注册会员公开的昵称（最多40字）','是否向其他注册会员公开此昵称？','昵称已保存','放大照片','关闭','条动态','查看全部日常动态','我的日常','未设置昵称','照片','保存昵称需要更新V77服务器。'],th:['สมาชิก','ตั้งชื่อเล่น','ชื่อเล่นที่แสดงแก่สมาชิกที่ลงทะเบียน (ไม่เกิน 40 ตัวอักษร)','เปิดเผยชื่อเล่นนี้แก่สมาชิกคนอื่นหรือไม่?','บันทึกชื่อเล่นแล้ว','ขยายภาพ','ปิด','โพสต์','ดูโพสต์ทั้งหมด','ชีวิตประจำวันของฉัน','ยังไม่ได้ตั้งชื่อเล่น','ภาพถ่าย','ต้องอัปเดตเซิร์ฟเวอร์ V77 เพื่อบันทึกชื่อเล่น']};
@@ -1423,7 +1428,7 @@ const say=t=>{status.dataset.hbAuthState='1';status.textContent=t};
 function localizeMainnet(){hb75Canonical.textContent=({ko:'등록된 HEART BRIDGE 주소 열기',en:'Open the registered HEART BRIDGE app',ja:'登録済みの HEART BRIDGE を開く',zh:'打开已登记的 HEART BRIDGE 应用',th:'เปิด HEART BRIDGE ที่ลงทะเบียนไว้'})[document.documentElement.lang]||'Open the registered HEART BRIDGE app';const old=login.textContent;const idle=!busy&&!signedIn&&!needsReload;hbSetText(panel.querySelector('p.muted'),hbUi('freePreview'));if(idle){hbSetText(login,hbUi('login'));if(!status.dataset.hbAuthState)hbSetText(status,hbUi('loginHint'))}hbSetText(panel.querySelector('small'),hbUi('learningLocal'));hbSetText(panel.querySelector('a[href="/privacy.html"]'),hbUi('privacy'));hbSetText(panel.querySelector('a[href="/terms.html"]'),hbUi('terms'))}
 document.getElementById('hqLang').addEventListener('change',localizeMainnet);localizeMainnet();
 let hb75LastFeedLocale=null;
-function hb71Sync(){memberEntry.textContent='📸 '+hb71(2)+' · '+hb71(21);if(realFeedPanel){const h=realFeedPanel.querySelector('h3');if(h)h.textContent='📸 '+hb71(1);const bs=realFeedPanel.querySelectorAll('.hb70-toolbar button');['✏️ '+hb71(2),'💌 '+hb71(4),hb71(3)].forEach((t,i)=>{if(bs[i])bs[i].textContent=t});realFeedTabs?.querySelectorAll('button').forEach(b=>b.textContent=hbUi(b.dataset.scope==='all'?'all':'mine'));if(signedIn){login.textContent='✓ '+hb71(19);if(!pending)say(hb71(19)+' · '+hbUi('freePreview'));if(hb75LastFeedLocale!==document.documentElement.lang){hb75LastFeedLocale=document.documentElement.lang;refreshRealFeed();}}else if(realFeedStatus)realFeedStatus.textContent=hbUi('loginHint');}}
+function hb71Sync(){memberEntry.textContent='📋 '+(({"ko":"회원가입 · 가입 상태 확인","en":"Join · Check membership","ja":"会員登録・登録状況の確認","zh":"会员注册 · 查看注册状态","th":"สมัครสมาชิก · ตรวจสอบสถานะ"})[document.documentElement.lang]||'Join · Check membership');if(realFeedPanel){const h=realFeedPanel.querySelector('h3');if(h)h.textContent='📸 '+hb71(1);const bs=realFeedPanel.querySelectorAll('.hb70-toolbar button');['✏️ '+hb71(2),'💌 '+hb71(4),hb71(3)].forEach((t,i)=>{if(bs[i])bs[i].textContent=t});realFeedTabs?.querySelectorAll('button').forEach(b=>b.textContent=hbUi(b.dataset.scope==='all'?'all':'mine'));if(signedIn){login.textContent='✓ '+hb71(19);if(!pending)say(hb71(19)+' · '+hbUi('freePreview'));if(hb75LastFeedLocale!==document.documentElement.lang){hb75LastFeedLocale=document.documentElement.lang;refreshRealFeed();}}else if(realFeedStatus)realFeedStatus.textContent=hbUi('loginHint');}}
 document.addEventListener('hb-main-language',hb71Sync);hb71Sync();
 const message=(en,ko)=>ko+' / '+en;
 function bounded(promise,ms,label,onTimeout){
@@ -2017,11 +2022,24 @@ body.hq-learning-focus #hqSuggestionFooter,body.hq-lounge-focus #hqSuggestionFoo
   const summary=doc.createElement('summary');details.append(summary,content);login.append(details);return {details,summary};
  }
  const p=disclosure('hbAccountProfile',profile), c=partner?disclosure('hbAccountPartner',partner):null;
+ const hb781AccountWords={"ko":["회원가입 · 프로필 관리","회원가입 · 가입 상태 확인","프로필 삭제","이 기기의 프로필과 사진, 서버에 공개한 사진 및 교류 설정을 삭제할까요? 회원 가입 상태, 기존 닉네임, 게시글, 대화 및 학습 기록은 유지됩니다.","프로필 삭제 완료","삭제하지 못했습니다. Pi 로그인 또는 저장 상태를 확인해 주세요."],"en":["Membership & profile","Join · Check membership","Delete profile","Delete your local profile and photo, and remove your shared photo and exchange preferences? Membership, existing public nickname, posts, chats and learning records will remain.","Profile deleted","Unable to delete. Check Pi sign-in or storage."],"ja":["会員登録・プロフィール管理","会員登録・登録状況の確認","プロフィールを削除","端末のプロフィールと写真、公開した写真と交流設定を削除しますか？会員登録状況、既存の公開ニックネーム、投稿、会話、学習記録は保持されます。","プロフィールを削除しました","削除できませんでした。Piログインまたは保存状況を確認してください。"],"zh":["会员注册与资料管理","会员注册 · 查看注册状态","删除个人资料","删除此设备的个人资料和照片，并移除公开的照片及交流设置？会员状态、已有公开昵称、帖子、聊天及学习记录将保留。","个人资料已删除","无法删除。请检查 Pi 登录或存储状态。"],"th":["สมัครสมาชิกและจัดการโปรไฟล์","สมัครสมาชิก · ตรวจสอบสถานะ","ลบโปรไฟล์","ลบโปรไฟล์และรูปในอุปกรณ์ รวมถึงรูปที่แชร์และการตั้งค่าการแลกเปลี่ยนหรือไม่? สถานะสมาชิก ชื่อเล่นที่เผยแพร่ โพสต์ แชต และประวัติการเรียนจะยังอยู่","ลบโปรไฟล์แล้ว","ลบไม่ได้ โปรดตรวจสอบการเข้าสู่ระบบ Pi หรือพื้นที่จัดเก็บ"]};
+ const accountWords=()=>hb781AccountWords[root.lang]||hb781AccountWords.en;
+ const entry=login.querySelector('a.hb-real-pilot-link[href="/love-letter/?view=daily"]');
+ if(entry)p.details.insertBefore(entry,profile);
+ const remove=doc.createElement('button');remove.type='button';remove.className='wide';remove.style.cssText='margin:10px 0;color:#ffb9bc;border:1px solid #a97583';
+ const removeStatus=doc.createElement('p');removeStatus.setAttribute('role','status');removeStatus.className='hb-note';removeStatus.hidden=true;
+ remove.onclick=async()=>{const w=accountWords();if(!confirm(w[3]))return;remove.disabled=true;removeStatus.hidden=false;removeStatus.textContent='';try{await window.hb78DeleteOwnProfile();p.details.open=true;removeStatus.textContent=accountWords()[4];}catch(e){removeStatus.textContent='⚠️ '+accountWords()[5];}finally{remove.disabled=false;}};
+ p.details.append(remove,removeStatus);
+ // V78.3: one main membership button, with all existing management inside it.
+ // The compact preview is outside the disclosure; only its own local profile is read.
+ const compact=doc.createElement('div');compact.id='hb783OwnCompact';p.details.after(compact);
+ function renderCompact(){const view=window.hb783CompactProfile?.();if(view)compact.replaceChildren(view);}
  function localize(){
-  p.summary.textContent='👤 '+hbProfileCopy()[20];
-  if(c)c.summary.textContent='🤝 '+hbUi('partner');
+  const w=accountWords();p.summary.textContent=w[1];if(entry)entry.textContent='📋 '+w[1];remove.textContent='🗑️ '+w[2];
+  if(c)c.summary.textContent='🤝 '+hbUi('partner');renderCompact();
  }
  localize();doc.getElementById('hqLang').addEventListener('change',localize);doc.addEventListener('hb-main-language',localize);new MutationObserver(localize).observe(root,{attributes:true,attributeFilter:['lang']});
+ new MutationObserver(renderCompact).observe(profile,{childList:true});doc.addEventListener('hb-profile-saved',renderCompact);
  doc.addEventListener('hb-profile-saved',()=>{
   p.details.open=false;p.summary.focus({preventScroll:true});
   requestAnimationFrame(()=>p.summary.scrollIntoView({block:'nearest',behavior:'instant'}));
@@ -2030,6 +2048,22 @@ body.hq-learning-focus #hqSuggestionFooter,body.hq-lounge-focus #hqSuggestionFoo
  p.details.open=false;if(c)c.details.open=false;
 })();
 </script>
+<style id="hb783-own-compact-css">
+#hbMainnetPanel #hbAccountProfile{border:0;background:transparent;overflow:visible;margin:10px 0 0}
+#hbMainnetPanel #hbAccountProfile>summary{display:flex;justify-content:center;min-height:48px;padding:12px 15px;background:#ffda88;color:#281d35;border:1px solid #e2bb76;border-radius:12px;font-size:16px;font-weight:800;text-align:center}
+#hbMainnetPanel #hbAccountProfile>summary::after{color:#493862;flex:none}
+#hbMainnetPanel #hbAccountProfile[open]{padding-bottom:8px;border:1px solid #75658e;border-radius:12px;background:#302744;overflow:hidden}
+#hbMainnetPanel #hbAccountProfile[open]>.hb-real-pilot-link{width:calc(100% - 16px);margin:8px auto;background:#493862;color:#fff!important;border-color:#8173a0}
+#hbMainnetPanel #hbAccountProfile>button,#hbMainnetPanel #hbAccountProfile>p{width:calc(100% - 16px);margin:8px!important}
+#hb783OwnCompact{margin:10px 0 0;border-radius:14px;background:#493862;padding:12px;min-width:0}
+#hb783OwnCompact .hb783-own-row{display:flex;align-items:center;gap:12px;min-width:0}
+#hb783OwnCompact .avatar-portrait{display:grid;place-items:center;width:60px;height:60px;flex:0 0 60px;border-radius:50%;background:#665079;overflow:hidden}
+#hb783OwnCompact .avatar-portrait img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#hb783OwnCompact .hb783-own-info{min-width:0;overflow-wrap:anywhere}
+#hb783OwnCompact strong{display:block;color:#ffda88;font-size:20px;font-weight:800}
+#hb783OwnCompact small{display:block;color:#dfd1ed;font-size:13px;margin-top:3px}
+</style>
+
 
 
 <style id="hq-culture-poster-fullscreen-v42">
