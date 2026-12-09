@@ -138,6 +138,30 @@ async function membersRequest(request,env,path){
    if(action==='feed'){
     // V77 grouped pagination: only the existing authorized published posts (or own drafts in Mine).
     // The account hash stays in SQL; the response exposes only the existing public identifier.
+    if(data.grouped===true&&data.compact===true){
+     const scope=data.scope==='mine'?'mine':'all',page=Number.isSafeInteger(data.page)?Math.min(10000,Math.max(0,data.page)):0;
+     const author=data.authorId;
+     if(author!==undefined&&(typeof author!=='string'||!author||author.length>128))return error('invalid_id',400);
+     const history=author!==undefined;
+     const eligible=`WITH eligible AS (
+       SELECT p.id,p.account,p.created_at FROM hb_member_posts p JOIN hb_members m ON m.account=p.account
+       WHERE m.status IN ('pending','active') AND ((p.account=? AND (?='mine' OR p.state='published')) OR (?='all' AND p.account<>? AND p.state='published' AND ${socialVisible}))
+       ${history?'AND m.public_id=?':''}
+     )`;
+     const args=[account,scope,scope,account,account,account,account,account];if(history)args.push(author);
+     const sql=history?`${eligible}, ranked AS (SELECT *,COUNT(*) OVER() AS post_count FROM eligible)
+      SELECT p.id,p.body,p.photo,p.state,p.created_at,m.public_id,m.nickname,CASE WHEN p.account=? THEN 1 ELSE 0 END AS own,r.post_count,1 AS group_count
+      FROM ranked r JOIN hb_member_posts p ON p.id=r.id JOIN hb_members m ON m.account=p.account
+      ORDER BY p.created_at DESC,p.id DESC LIMIT 3 OFFSET ?`:`${eligible}, authors AS (SELECT account,MAX(created_at) AS newest,COUNT(*) AS post_count FROM eligible GROUP BY account),
+      selected AS (SELECT *,COUNT(*) OVER() AS group_count FROM authors ORDER BY newest DESC,account ASC LIMIT 3 OFFSET ?),
+      ranked AS (SELECT e.id,s.newest,s.account,s.post_count,s.group_count,ROW_NUMBER() OVER(PARTITION BY s.account ORDER BY e.created_at DESC,e.id DESC) AS rn FROM selected s JOIN eligible e ON e.account=s.account)
+      SELECT p.id,p.body,p.photo,p.state,p.created_at,m.public_id,m.nickname,CASE WHEN p.account=? THEN 1 ELSE 0 END AS own,r.post_count,r.group_count
+      FROM ranked r JOIN hb_member_posts p ON p.id=r.id JOIN hb_members m ON m.account=p.account WHERE r.rn<=3 ORDER BY r.newest DESC,r.account ASC,p.created_at DESC,p.id DESC`;
+     const rows=await db.prepare(sql).bind(...args,...(history?[account,page*3]:[page*3,account])).all();
+     const result=rows.results||[],total=Number(result[0]?.[history?'post_count':'group_count']||0);
+     const profile=await db.prepare('SELECT nickname,visible FROM hb_members WHERE account=?').bind(account).first();
+     return out({grouped:true,compact:true,posts:result.map(({group_count,...post})=>post),hasMore:total>(page+1)*3,status:member.status,profile});
+    }
     if(data.grouped===true){
      const scope=data.scope==='mine'?'mine':'all',page=Number.isSafeInteger(data.page)?Math.min(10000,Math.max(0,data.page)):0;
      const rows=await db.prepare(`WITH eligible AS (
