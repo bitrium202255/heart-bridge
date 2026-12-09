@@ -13,7 +13,7 @@ const error=(code,status)=>Response.json({error:code},{status,headers:baseHeader
 function asset(value,type){return new Response(value,{headers:{...baseHeaders,'Content-Type':type,'Content-Security-Policy':csp}});}
 // V64 enrollment: independent from the V63 pilot, no automatic activation or migration.
 const MEMBER_VERSION='v64-enrollment-2026-12-07';
-const MEMBER_PATHS=new Set(['/love-letter/api/members/status','/love-letter/api/members/register','/love-letter/api/members/withdraw','/love-letter/api/members/feed','/love-letter/api/members/post','/love-letter/api/members/submit','/love-letter/api/members/remove','/love-letter/api/members/report','/love-letter/api/members/feed-profile']);
+const MEMBER_PATHS=new Set(['/love-letter/api/members/status','/love-letter/api/members/register','/love-letter/api/members/withdraw','/love-letter/api/members/feed','/love-letter/api/members/post','/love-letter/api/members/submit','/love-letter/api/members/remove','/love-letter/api/members/report','/love-letter/api/members/feed-profile','/love-letter/api/members/feed-nickname']);
 // V68: independent verified-member matching and text exchange. No payment or pilot migration.
 const MATCH_ACTIONS=new Set(['match-list','match-request','match-respond','match-end','match-block','match-report','match-history','match-send']);
 async function matchRequest(db,account,member,action,data){
@@ -117,11 +117,18 @@ async function membersRequest(request,env,path){
   const action=path.split('/').pop();
   if(SOCIAL_ACTIONS.has(action))return await socialRequest(db,account,await lookup(),action,data);
   if(MATCH_ACTIONS.has(action))return await matchRequest(db,account,await lookup(),action,data);
-  if(['feed','post','submit','remove','report','feed-profile'].includes(action)){
+  if(['feed','post','submit','remove','report','feed-profile','feed-nickname'].includes(action)){
    const member=await lookup();if(!member)return error('registration_required',403);
    if(member.status==='suspended')return error('membership_suspended',403);
    const now=Math.floor(Date.now()/1000),id=data.id;
    const out=(v)=>Response.json(v,{headers:baseHeaders});
+   // V77: independent public feed nickname. Does not activate private exchange or change visibility.
+   if(action==='feed-nickname'){
+    if(!['pending','active'].includes(member.status))return error('membership_unavailable',403);
+    const name=typeof data.nickname==='string'?data.nickname.trim():'';
+    if(!name||name.length>40||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(name)||data.consent!==true)return error('profile_invalid',400);
+    await db.prepare("UPDATE hb_members SET nickname=? WHERE account=? AND status IN ('pending','active')").bind(name,account).run();return out({success:true});
+   }
    if(action==='feed-profile'){
     if(member.status!=='active')return error('adult_verification_required',403);
     const name=typeof data.nickname==='string'?data.nickname.trim():'';
@@ -129,6 +136,22 @@ async function membersRequest(request,env,path){
     await db.prepare("UPDATE hb_members SET nickname=?,visible=? WHERE account=? AND status='active'").bind(name,data.visible?1:0,account).run();return out({success:true});
    }
    if(action==='feed'){
+    // V77 grouped pagination: only the existing authorized published posts (or own drafts in Mine).
+    // The account hash stays in SQL; the response exposes only the existing public identifier.
+    if(data.grouped===true){
+     const scope=data.scope==='mine'?'mine':'all',page=Number.isSafeInteger(data.page)?Math.min(10000,Math.max(0,data.page)):0;
+     const rows=await db.prepare(`WITH eligible AS (
+       SELECT p.id,p.account,p.created_at FROM hb_member_posts p JOIN hb_members m ON m.account=p.account
+       WHERE m.status IN ('pending','active') AND ((p.account=? AND (?='mine' OR p.state='published')) OR (?='all' AND p.account<>? AND p.state='published' AND ${socialVisible}))
+     ), authors AS (SELECT account,MAX(created_at) AS newest FROM eligible GROUP BY account),
+     selected AS (SELECT account,newest,COUNT(*) OVER() AS group_count FROM authors ORDER BY newest DESC,account ASC LIMIT 3 OFFSET ?)
+     SELECT p.id,p.body,p.photo,p.state,p.created_at,m.public_id,m.nickname,CASE WHEN p.account=? THEN 1 ELSE 0 END AS own,s.group_count
+     FROM selected s JOIN eligible e ON e.account=s.account JOIN hb_member_posts p ON p.id=e.id JOIN hb_members m ON m.account=p.account
+     ORDER BY s.newest DESC,s.account ASC,p.created_at DESC,p.id DESC`).bind(account,scope,scope,account,account,account,account,account,page*3,account).all();
+     const result=rows.results||[],total=Number(result[0]?.group_count||0);
+     const profile=await db.prepare('SELECT nickname,visible FROM hb_members WHERE account=?').bind(account).first();
+     return out({grouped:true,posts:result.map(({group_count,...post})=>post),hasMore:total>(page+1)*3,status:member.status,profile});
+    }
     const own=await db.prepare('SELECT id,body,photo,state,created_at FROM hb_member_posts WHERE account=? ORDER BY created_at DESC,id DESC LIMIT 20').bind(account).all();
     const shared=await db.prepare(`SELECT p.id,p.body,p.photo,p.created_at,m.public_id,m.nickname FROM hb_member_posts p JOIN hb_members m ON m.account=p.account WHERE p.state='published' AND m.status IN ('pending','active') AND p.account<>? AND ${socialVisible} ORDER BY p.created_at DESC,p.id DESC LIMIT 10`).bind(account,account,account,account,account).all();
     const profile=await db.prepare('SELECT nickname,visible FROM hb_members WHERE account=?').bind(account).first();return out({own:own.results||[],shared:shared.results||[],status:member.status,profile});
