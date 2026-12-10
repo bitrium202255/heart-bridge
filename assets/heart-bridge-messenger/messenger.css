@@ -1,0 +1,47 @@
+/* Scoped to the original message composers. Existing message and voice nodes remain in place. */
+.hb-messenger :is(#history, #memberChatHistory) {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  padding: .55rem .35rem;
+  overflow-y: auto;
+}
+.hb-messenger :is(#history, #memberChatHistory) .bubble {
+  align-self: flex-start;
+  max-width: 85%;
+  margin: 0;
+  padding: .55rem .75rem;
+  border-radius: 1rem 1rem 1rem .3rem;
+  overflow-wrap: anywhere;
+}
+.hb-messenger :is(#history, #memberChatHistory) .bubble.mine {
+  align-self: flex-end;
+  border-radius: 1rem 1rem .3rem 1rem;
+}
+.hb-messenger :is(#history, #memberChatHistory) audio { max-width: 100%; }
+.hb-messenger :is(#message, #memberChatBody) { box-sizing: border-box; width: 100%; }
+.hb-message-helper {
+  box-sizing: border-box;
+  margin: .4rem 0 .65rem;
+  padding: .55rem .65rem;
+  border: 1px solid #826e98;
+  border-radius: .7rem;
+}
+.hb-message-helper summary { cursor: pointer; font-weight: 700; }
+.hb-message-helper :is(textarea, select) { box-sizing: border-box; max-width: 100%; }
+.hb-message-helper textarea { width: 100%; margin-block: .4rem; }
+.hb-message-helper :is(.hb-message-actions, .hb-message-keys) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin-block: .35rem;
+}
+.hb-message-helper button { margin: 0; min-height: 40px; width: auto; padding: .35rem .55rem; }
+.hb-message-keys button { min-width: 40px; }
+.hb-message-helper button:focus-visible, .hb-message-helper summary:focus-visible {
+  outline: 2px solid #ffda88;
+  outline-offset: 2px;
+}
+.hb-message-helper .hb-message-preview { white-space: pre-line; overflow-wrap: anywhere; }
+.hb-message-phrase { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding-block: .4rem; }
+.hb-message-phrase :is(strong, span) { flex-basis: 100%; }
