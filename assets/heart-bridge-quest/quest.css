@@ -8,3 +8,19 @@
 #hb-quest-literacy .hq-literacy-keys>div:last-child button{padding-inline:8px}
 #hb-quest-literacy small{display:block;font-size:.65em;opacity:.85}
 #hb-quest-literacy :is(button,input,select,summary):focus-visible{outline:2px solid #ffda88;outline-offset:2px}
+
+#hb-quest-free{box-sizing:border-box;max-width:650px;margin:12px auto;padding:14px;border:1px solid #806793;border-radius:14px;background:#302344;color:#fff}
+#hb-quest-free summary{cursor:pointer;font-weight:700;color:#ffda88}
+#hb-quest-free :is(textarea,select){box-sizing:border-box;width:100%;margin-block:4px}
+#hb-quest-free strong{display:block;color:#ffda88;overflow-wrap:anywhere}
+#hb-quest-free button{min-height:40px;width:auto;margin:0;padding:5px 8px}
+#hb-quest-free .hb-free-keys>div:not(:last-child){display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:4px 0}
+#hb-quest-free .hb-free-keys>div:last-child,#hb-quest-free .hb-free-controls{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0}
+#hb-quest-free .hb-free-keys button{min-width:0;padding-inline:2px}
+#hb-quest-free .hb-free-keys>div:last-child button{padding-inline:8px}
+#hb-quest-free .hb-free-keys small{display:block;font-size:.68em}
+#hb-quest-free .hb-free-keys [data-next="yes"]{background:#ffdc5d!important;color:#251632!important;outline:2px solid #fff3b1;outline-offset:-2px}
+#hb-quest-free :is(button,textarea,select,summary):focus-visible{outline:2px solid #ffda88;outline-offset:2px}
+#hb-quest-free .hb-free-celebrate{font-weight:700;color:#ffdb75;animation:hb-free-celebrate .4s ease-out}
+@keyframes hb-free-celebrate{0%{transform:scale(.97)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#hb-quest-free .hb-free-celebrate{animation:none}}
