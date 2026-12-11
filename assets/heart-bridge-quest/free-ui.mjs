@@ -8,7 +8,8 @@ const labels = {
   ja:["ハングル自由入力練習","元の言語","単語や文を入力","韓国語に翻訳","練習する韓国語","発音を聞く","キーボードヒント","英字キーで二ボル式入力","自分で入力する","答えを確認","正解です！ よくできました 🎉","異なる部分を入力し直してください。","次のキー","スペース","削除","韓国語音声を利用できません。","翻訳できませんでした。練習する韓国語を直接入力できます。","端末内翻訳","フレーズ集の翻訳","入力した韓国語原文","練習する韓国語を直接入力","自分で入力した韓国語","練習を始める","翻訳中…","まず単語か文を入力してください。","ハングルを含む文を入力してください。"],
   th:["ฝึกพิมพ์ฮันกึลอิสระ","ภาษาต้นฉบับ","พิมพ์คำหรือประโยค","แปลเป็นภาษาเกาหลี","ข้อความภาษาเกาหลีสำหรับฝึก","ฟังการออกเสียง","คำใบ้แป้นพิมพ์","ใช้ปุ่มอักษรละตินฝึกแป้นเกาหลี","พิมพ์ด้วยตนเอง","ตรวจคำตอบ","ถูกต้อง เก่งมาก 🎉","ลองพิมพ์ส่วนที่ไม่ตรงอีกครั้ง","ปุ่มถัดไป","เว้นวรรค","ลบ","ไม่มีเสียงภาษาเกาหลีให้ใช้","ไม่สามารถแปลข้อความนี้ได้ คุณสามารถพิมพ์ข้อความภาษาเกาหลีเพื่อฝึกได้","แปลบนอุปกรณ์","แปลจากคลังวลี","ต้นฉบับภาษาเกาหลี","ใส่ข้อความภาษาเกาหลี","ข้อความภาษาเกาหลีที่คุณใส่","เริ่มฝึก","กำลังแปล…","พิมพ์คำหรือประโยคก่อน","พิมพ์ข้อความที่มีอักษรฮันกึล"],
 }
-const names = {en:"English",ko:"한국어",zh:"简体中文",ja:"日本語",th:"ภาษาไทย"}
+const names = {en:"English",zh:"简体中文",ja:"日本語",th:"ภาษาไทย"}
+const settingsCopy = {ko:"입력 설정",en:"Typing options",zh:"输入设置",ja:"入力設定",th:"การตั้งค่าการพิมพ์"}
 const lessonSource = {ko:"실생활 미션 사전",en:"Quest dictionary",zh:"生活任务词典",ja:"実生活ミッション辞書",th:"พจนานุกรมภารกิจในชีวิตจริง"}
 const anchor = document.getElementById("home")
 if (anchor) mount(anchor)
@@ -24,7 +25,8 @@ function mount(anchor) {
   panel.dataset.hb788View = "quest"
   const summary = make("summary"), picker = make("select"), source = make("textarea")
   for (const [value, name] of Object.entries(names)) picker.append(Object.assign(make("option",name),{value}))
-  picker.value = lang()
+  const defaultInputLanguage = () => Object.hasOwn(names,lang()) ? lang() : "en"
+  picker.value = defaultInputLanguage()
   source.maxLength = 500
   source.rows = 2
   const notice = live(), reference = make("p"), targetText = make("strong")
@@ -78,12 +80,12 @@ function mount(anchor) {
     try{value=await resolvePracticeTarget(source.value,selected,window.Translator)}catch{}
     if(id!==generation)return
     translate.disabled=false
-    if(value)begin(value)
-    else status(selected==="ko"?25:16)
+    if(value){manual.hidden=true;begin(value)}
+    else {manual.hidden=false;status(16)}
   })
-  source.oninput=picker.onchange=()=>{clear();status()}
+  source.oninput=picker.onchange=()=>{clear();status();manual.hidden=true;manual.open=false}
   const manual = make("details"), manualSummary=make("summary"), manualText=make("textarea")
-  manualText.maxLength=500;manualText.lang="ko";manualText.rows=2
+  manual.hidden=true;manualText.maxLength=500;manualText.lang="ko";manualText.rows=2
   const manualStart=click(()=>{
     const target=koreanTarget(manualText.value)
     if(target)begin({target,kind:"manual"})
@@ -177,7 +179,7 @@ function mount(anchor) {
   }
   hint.onchange=drawKeys
   function draw(){
-    summary.textContent=t(0);picker.setAttribute("aria-label",t(1))
+    summary.textContent=t(0);settingsTitle.textContent=settingsCopy[lang()];picker.setAttribute("aria-label",t(1))
     source.placeholder=t(2);source.setAttribute("aria-label",t(2));translate.textContent=t(3)
     reference.textContent=t(4);hear.textContent=t(5);hintText.textContent=" "+t(6);physicalText.textContent=" "+t(7)
     answer.placeholder=t(8);answer.setAttribute("aria-label",t(8));check.textContent=t(9)
@@ -188,10 +190,19 @@ function mount(anchor) {
     drawKeys()
   }
   const controls=make("div");controls.className="hb-free-controls";controls.append(hintLabel,physicalLabel)
-  training.append(reference,targetText,hear,answer,controls,next,keyboard,check,result)
-  panel.append(summary,picker,source,translate,notice,manual,training)
+  const settings=make("details"),settingsTitle=make("summary")
+  settings.append(settingsTitle,controls)
+  training.append(reference,targetText,hear,answer,next,keyboard,check,result,settings)
+  const entry=make("div");entry.className="hb-practice-entry";entry.append(picker,source,translate)
+  const targetBox=make("div");targetBox.className="hb-practice-target";targetBox.append(targetText,hear)
+  training.insertBefore(targetBox,answer)
+  panel.append(summary,entry,notice,training,manual)
   panel.addEventListener("toggle",()=>{if(!panel.open){audio?.pause();window.speechSynthesis?.cancel()}})
-  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]})
+  new MutationObserver(()=>{
+    const preferred=defaultInputLanguage()
+    if(picker.value!==preferred){picker.value=preferred;clear();status();manual.hidden=true;manual.open=false}
+    draw()
+  }).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]})
   anchor.before(panel)
   draw()
 }

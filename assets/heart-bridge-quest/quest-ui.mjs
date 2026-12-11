@@ -9,8 +9,84 @@ const copy = {
   th:["อ่านและเขียนฮันกึลพื้นฐาน","พยัญชนะพื้นฐาน","สระพื้นฐาน","ประกอบพยางค์","ตัวสะกดและคำศัพท์","เขียนคำทักทาย","แป้นพิมพ์เกาหลีสองชุด","เขียนประโยคในชีวิตประจำวัน","พิมพ์คำตอบ","ตรวจคำตอบ","ฟังคำตอบ","คำใบ้","ถูกต้อง","ลองเขียนอีกครั้ง","ใช้คำใบ้ครบแล้ว","บันทึกความคืบหน้าไม่ได้ กรุณาลองใหม่","อุปกรณ์นี้ไม่มีเสียงภาษาเกาหลี","ฝึกพิมพ์ด้วยปุ่มอักษรละติน","Shift","เว้นวรรค","ลบ","เสร็จแล้ว","เขียนพยัญชนะที่ได้ยิน","เขียนสระที่ได้ยิน","นำอักษรสองตัวมาประกอบเป็นพยางค์","เขียนคำตามความหมาย","เขียนคำทักทายให้ตรงกับสถานการณ์","กดปุ่มตามที่แสดง ตัวใหญ่หมายถึง Shift","เขียนประโยคภาษาเกาหลีตามความหมาย","อักษรตัวแรก","ปุ่มสองชุด","คำตอบ","ภารกิจ"],
 }
 const localeOrder = ["ko", "en", "zh", "ja", "th"]
+const practiceCopy = {
+  ko:["한글 쓰기·읽기·듣기 연습","쓰기","읽기","듣기","연습 시작","연습 닫기","기초 미션","자유 연습으로 돌아가기"],
+  en:["Hangul writing, reading & listening","Write","Read","Listen","Start practice","Close practice","Basics","Back to free practice"],
+  zh:["韩文写读听练习","写","读","听","开始练习","关闭练习","基础练习","返回自由练习"],
+  ja:["ハングルの書く・読む・聞く練習","書く","読む","聞く","練習を始める","練習を閉じる","基礎練習","自由練習に戻る"],
+  th:["ฝึกเขียน อ่าน และฟังฮันกึล","เขียน","อ่าน","ฟัง","เริ่มฝึก","ปิดการฝึก","บทเรียนพื้นฐาน","กลับไปฝึกอิสระ"]
+}
+function mountPracticeGateway(anchor) {
+  const free = document.getElementById("hb-quest-free")
+  const basic = document.getElementById("hb-quest-literacy")
+  if (!free || !basic || document.getElementById("hb-quest-practice")) return
+  const make = (tag, className) => Object.assign(document.createElement(tag), {className})
+  const section = make("section", "hb-practice-card")
+  section.id = "hb-quest-practice"
+  section.dataset.hb788View = "quest"
+  const heading = make("h2", "hb-practice-title")
+  heading.id = "hb-practice-title"
+  section.setAttribute("aria-labelledby", heading.id)
+  const landing = make("div", "hb-practice-landing")
+  const skills = make("ul", "hb-practice-skills")
+  const icons = ["⌨", "📖", "♫"]
+  const captions = icons.map(icon => {
+    const item=make("li",""), symbol=make("span",""), caption=make("span","")
+    symbol.textContent=icon
+    symbol.setAttribute("aria-hidden","true")
+    item.append(symbol,caption)
+    skills.append(item)
+    return caption
+  })
+  const start = make("button", "hb-practice-primary")
+  start.type = "button"
+  start.setAttribute("aria-controls","hb-practice-body")
+  start.setAttribute("aria-expanded","false")
+  landing.append(skills,start)
+  const body = make("dialog","hb-practice-body")
+  body.id="hb-practice-body"
+  body.hidden=true
+  const close=make("button","hb-practice-close"), switchMode=make("button","hb-practice-switch")
+  close.type=switchMode.type="button"
+  const alternatives=make("div","hb-practice-alternatives")
+  alternatives.append(switchMode)
+  delete free.dataset.hb788View
+  delete basic.dataset.hb788View
+  const innerTitle=make("h2","hb-practice-title")
+  innerTitle.id="hb-practice-screen-title"
+  body.setAttribute("aria-labelledby",innerTitle.id)
+  body.append(close,innerTitle,free,basic,alternatives)
+  section.append(heading,landing,body)
+  anchor.before(section)
+  let working=false,showBasics=false
+  function draw() {
+    const copy=practiceCopy[document.documentElement.lang]||practiceCopy.en
+    heading.textContent=innerTitle.textContent=copy[0]
+    captions.forEach((node,i)=>node.textContent=copy[i+1])
+    start.textContent=copy[4]+" →"
+    close.textContent=copy[5]
+    switchMode.textContent=copy[showBasics?7:6]
+    landing.hidden=working
+    body.hidden=!working
+    start.setAttribute("aria-expanded",String(working))
+    free.open=working&&!showBasics
+    basic.open=working&&showBasics
+    free.hidden=!free.open
+    basic.hidden=!basic.open
+  }
+  start.onclick=()=>{working=true;showBasics=false;draw();body.showModal();close.focus({preventScroll:true})}
+  close.onclick=()=>{working=false;body.close();draw();start.focus({preventScroll:true})}
+  body.addEventListener("cancel",event=>{event.preventDefault();close.click()})
+  switchMode.onclick=()=>{showBasics=!showBasics;draw();(showBasics?basic.querySelector("select"):free.querySelector("textarea"))?.focus()}
+  new MutationObserver(changes=>{
+    if(working&&changes.some(change=>change.attributeName==="data-hb788")&&document.documentElement.dataset.hb788!=="quest"){working=false;body.close()}
+    draw()
+  }).observe(document.documentElement,{attributes:true,attributeFilter:["lang","data-hb788"]})
+  draw()
+}
+
 const anchor = document.getElementById("home")
-if (anchor) mount(anchor)
+if (anchor) { mount(anchor); mountPracticeGateway(anchor) }
 
 function mount(anchor) {
   const el = (tag, text) => Object.assign(document.createElement(tag), text === undefined ? {} : { textContent:text })

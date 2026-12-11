@@ -24,3 +24,32 @@
 #hb-quest-free .hb-free-celebrate{font-weight:700;color:#ffdb75;animation:hb-free-celebrate .4s ease-out}
 @keyframes hb-free-celebrate{0%{transform:scale(.97)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#hb-quest-free .hb-free-celebrate{animation:none}}
+
+/* One entry point. The existing exercise engines and their selectors stay scoped. */
+#hb-quest-practice{box-sizing:border-box;max-width:650px;margin:12px auto;padding:16px;border:1px solid #a88cbb;border-radius:20px;background:#392d50;color:#fff}
+#hb-quest-practice [hidden]{display:none!important}
+#hb-quest-practice .hb-practice-title{margin:2px 0 16px;color:#ffda88;text-align:center;font-size:clamp(19px,5.5vw,26px);line-height:1.25;text-wrap:balance}
+#hb-quest-practice .hb-practice-skills{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:0;text-align:center}
+#hb-quest-practice .hb-practice-skills li{display:grid;gap:4px;overflow-wrap:anywhere}
+#hb-quest-practice .hb-practice-skills li span:first-child{color:#ffda88;font-size:25px}
+#hb-quest-practice .hb-practice-primary,#hb-quest-practice #hb-quest-free .hb-practice-target~button:last-of-type{width:100%;margin:0;padding:12px;background:#ffda88;color:#241934;border:0;border-radius:13px;font-weight:750;min-height:48px}
+#hb-quest-practice :is(#hb-quest-free,#hb-quest-literacy){border:0;margin:0;padding:0;background:transparent}
+#hb-quest-practice :is(#hb-quest-free,#hb-quest-literacy)>summary{display:none}
+#hb-quest-practice .hb-practice-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+#hb-quest-practice .hb-practice-entry select{grid-column:1/-1}
+#hb-quest-practice .hb-practice-entry textarea{min-width:0}
+#hb-quest-practice :is(textarea,select,input:not([type=checkbox])){color:#fff;background:#302344;border:1px solid #947ba9;border-radius:9px;padding:8px;font:inherit}
+#hb-quest-practice .hb-practice-target{padding:12px;margin:10px 0;text-align:center;border-radius:12px;background:#302344}
+#hb-quest-practice .hb-practice-target strong{font-size:clamp(25px,8vw,36px);margin-bottom:6px}
+#hb-quest-practice .hb-practice-body>button,#hb-quest-practice .hb-practice-switch{margin:0 0 8px;min-height:40px;width:auto}
+#hb-quest-practice .hb-practice-alternatives{margin-top:12px}
+#hb-quest-practice button:focus-visible{outline:2px solid #ffda88;outline-offset:2px}
+@media(max-width:360px){#hb-quest-practice{padding:12px}#hb-quest-practice .hb-practice-entry{grid-template-columns:minmax(0,1fr)}}
+
+#hb-quest-practice dialog.hb-practice-body{box-sizing:border-box;inset:0;margin:auto;width:min(100%,650px);max-width:none;height:100%;height:100dvh;max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid #806793;border-radius:16px;background:#2b2140;color:#fff;padding:16px 16px calc(28px + env(safe-area-inset-bottom,0px))}
+#hb-quest-practice dialog.hb-practice-body::backdrop{background:#211830}
+#hb-quest-practice .hb-practice-close{display:block;margin:0 0 12px}
+#hb-quest-practice #hb-quest-free section > p:first-child{margin-bottom:4px}
+#hb-quest-practice #hb-quest-free section > details{margin-top:12px}
+#hb-quest-practice #hb-quest-free section > textarea{min-height:54px}
+@media(max-width:650px){#hb-quest-practice dialog.hb-practice-body{border:0;border-radius:0}}
