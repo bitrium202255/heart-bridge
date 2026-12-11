@@ -1,3 +1,4 @@
+import { koreanPronunciationSource } from "./pronunciation.mjs"
 import { composeHangul, rows, twoSetKey } from "./quest-core.mjs"
 import { koreanTarget, nextPracticeKey, normalizePractice, resolvePracticeTarget, typingUnits } from "./free-core.mjs"
 
@@ -105,10 +106,10 @@ function mount(anchor) {
       utterance.onerror=()=>message(15)
       synth.cancel();synth.speak(utterance)
     }
-    const existing=window.hqResolveKoreanAudio?.(target,"phrase")
+    const existing=koreanPronunciationSource(target)
     audio?.pause()
-    if(existing&&/^[A-Za-z0-9+/=]+$/.test(existing)){
-      audio=new Audio("data:audio/mpeg;base64,"+existing)
+    if(existing){
+      audio=new Audio(existing)
       audio.play().catch(local)
     }else local()
   }

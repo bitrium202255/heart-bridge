@@ -1,3 +1,4 @@
+import { koreanPronunciationSource } from "./pronunciation.mjs"
 import "./free-ui.mjs"
 import { checkAnswer, composeHangul, missions, nextHint, rows, twoSetKey } from "./quest-core.mjs"
 
@@ -177,10 +178,10 @@ function mount(anchor) {
   function listen() {
     playing?.pause()
     const text = active.audio || active.answer
-    const existing = window.hqResolveKoreanAudio?.(text, "phrase")
+    const existing = koreanPronunciationSource(text)
     const speaking = window.speechSynthesis?.getVoices().find(voice => voice.localService && /^ko(?:-|$)/i.test(voice.lang))
-    if (existing && /^[A-Za-z0-9+/=]+$/.test(existing)) {
-      playing = new Audio("data:audio/mpeg;base64," + existing)
+    if (existing) {
+      playing = new Audio(existing)
       playing.play().catch(() => speak(speaking, text))
     } else speak(speaking, text)
   }
