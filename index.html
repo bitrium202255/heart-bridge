@@ -2366,6 +2366,13 @@ html[data-hb788="home"] #hb788Nav{position:static;background:transparent;box-sha
 html[data-hb788="account"] #hbMainnetPanel{scroll-margin-top:80px}
 html[data-hb788="daily"] #hbCommunityFeed{padding-inline:0!important}
 </style>
+<style id="hb-home-card-wrap">
+#hb788Cards{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#hb788Cards .hb788-card{min-inline-size:0;max-inline-size:100%;height:auto;align-self:stretch}
+#hb788Cards .hb788-card :is(strong,small){display:block;box-sizing:border-box;inline-size:100%;min-inline-size:0;max-inline-size:100%;white-space:normal;word-break:normal;overflow-wrap:anywhere}
+html:is([lang|="zh"],[lang|="ja"]) #hb788Cards .hb788-card :is(strong,small){line-break:strict}
+#hb788Cards .hb788-card .hb788-arrow{flex-shrink:0;margin-block-start:auto;align-self:center;white-space:nowrap}
+</style>
 <script id="hb788-routing-js">
 (()=>{'use strict';const doc=document,main=doc.querySelector('main'),$=id=>doc.getElementById(id);if(!main)return;
 const labels={ko:['한글 퀘스트','재미있게 배우는 실생활 한국어 미션','우리들의 일상','한국과 세계의 일상을 공유해요','매칭 · 1:1 교류','마음이 통하면 더 가까이 소통해요','언어와 문화로 이어지는 진짜 사람들의 만남 공간 ♡','홈','내 계정','마음의 다리'],en:['Hangul Quest','Learn everyday Korean through missions','Our Daily Life','Share everyday life around the world','Matching · 1:1','Connect and talk one-to-one','Real connections through language and culture ♡','Home','My account','HEART BRIDGE'],ja:['ハングルクエスト','ミッションで実生活の韓国語を学ぼう','私たちの日常','韓国と世界の日常を共有','マッチング・1対1交流','気の合う相手と交流しよう','言語と文化でつながる出会いの場 ♡','ホーム','マイアカウント','心の架け橋'],zh:['韩语任务','通过任务学习生活韩语','我们的日常','分享韩国与世界的日常','匹配 · 一对一交流','与合拍的伙伴深入交流','以语言与文化连接真实的相遇 ♡','首页','我的账户','心灵之桥'],th:['ภารกิจภาษาเกาหลี','เรียนภาษาเกาหลีในชีวิตจริงผ่านภารกิจ','ชีวิตประจำวันของเรา','แบ่งปันชีวิตประจำวันกับคนทั่วโลก','จับคู่ · สนทนา 1:1','สื่อสารกับคนที่เข้าใจกัน','เชื่อมความสัมพันธ์ผ่านภาษาและวัฒนธรรม ♡','หน้าหลัก','บัญชีของฉัน','สะพานใจ']};
