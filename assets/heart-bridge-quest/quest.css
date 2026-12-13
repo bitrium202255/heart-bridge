@@ -53,7 +53,9 @@
 #hb-quest-practice #hb-quest-free section > details{margin-top:12px}
 #hb-quest-practice #hb-quest-free section > textarea{min-height:54px}
 @media(max-width:650px){#hb-quest-practice dialog.hb-practice-body{border:0;border-radius:0}}
-#hb-quest-practice .hb-practice-entry .hb-krdict-search{grid-column:1/-1;justify-self:stretch}
 #hb-quest-free .hb-krdict-results ul{display:grid;gap:6px;list-style:none;padding:0;max-block-size:16rem;overflow:auto}
 #hb-quest-free .hb-krdict-results li button{inline-size:100%;text-align:start;overflow-wrap:anywhere}
 #hb-quest-free .hb-krdict-results small{display:block;line-height:1.5}
+
+#hb-quest-literacy .hq-literacy-keys button small,
+#hb-quest-free .hb-free-keys button small{color:inherit!important;opacity:1;font-weight:700}

@@ -1,7 +1,7 @@
 import { searchKoreanDictionary } from "./krdict-search.mjs"
 import { koreanPronunciationSource } from "./pronunciation.mjs"
 import { composeHangul, rows, twoSetKey } from "./quest-core.mjs"
-import { koreanTarget, nextPracticeKey, normalizePractice, resolvePracticeTarget, typingUnits } from "./free-core.mjs"
+import { findPracticeDictionaryTarget, koreanTarget, nextPracticeKey, normalizePractice, resolvePracticeTarget, typingUnits } from "./free-core.mjs"
 
 const labels = {
   ko:["자유 한글 입력 연습","원문 언어","연습할 단어나 문장을 입력하세요","한국어로 번역","한국어 연습 문장","발음 듣기","키보드 힌트","영문 키로 두벌식 입력","직접 입력해 보세요","정답 확인","정답입니다! 잘했어요 🎉","목표와 다른 부분을 다시 입력해 보세요.","다음 키","공백","지우기","한국어 음성을 사용할 수 없습니다.","이 문장을 번역할 수 없습니다. 한국어 목표 문장을 직접 입력하면 연습할 수 있습니다.","기기 번역","표현 사전 번역","입력한 한국어 원문","한국어 목표 직접 입력","직접 입력한 한국어","연습 시작","번역 중…","연습할 문장을 먼저 입력해 주세요.","한국어가 포함된 문장을 입력해 주세요."],
@@ -14,11 +14,11 @@ const names = {en:"English",zh:"简体中文",ja:"日本語",th:"ภาษาไ
 const settingsCopy = {ko:"입력 설정",en:"Typing options",zh:"输入设置",ja:"入力設定",th:"การตั้งค่าการพิมพ์"}
 const lessonSource = {ko:"실생활 미션 사전",en:"Quest dictionary",zh:"生活任务词典",ja:"実生活ミッション辞書",th:"พจนานุกรมภารกิจในชีวิตจริง"}
 const dictionaryLabels = {
-  ko:["단어 검색","검색 중…","검색 결과가 없습니다.","사전을 불러오지 못했습니다. 다시 시도해 주세요.","한국어를 선택해 따라 쓰세요.","국립국어원 한국어기초사전 · 번역 표제어 검색 색인"],
-  en:["Search words","Searching…","No words found.","Could not load the dictionary. Try again.","Choose a Korean word to practise.","National Institute of Korean Language · Korean Basic Dictionary reverse index"],
-  zh:["搜索单词","搜索中…","未找到单词。","无法加载词典，请重试。","请选择韩语词条进行跟写。","韩国国立国语院《韩国语基础词典》反向索引"],
-  ja:["単語を検索","検索中…","単語が見つかりません。","辞書を読み込めませんでした。もう一度お試しください。","練習する韓国語を選んでください。","韓国国立国語院『韓国語基礎辞典』逆引き索引"],
-  th:["ค้นหาคำศัพท์","กำลังค้นหา…","ไม่พบคำศัพท์","โหลดพจนานุกรมไม่ได้ โปรดลองอีกครั้ง","เลือกคำภาษาเกาหลีเพื่อฝึกพิมพ์","สถาบันภาษาเกาหลีแห่งชาติ · ดัชนีค้นย้อนพจนานุกรมภาษาเกาหลีพื้นฐาน"],
+  ko:["번역·단어 검색","검색 중…","검색 결과가 없습니다.","사전을 불러오지 못했습니다. 다시 시도해 주세요.","한국어를 선택해 따라 쓰세요.","국립국어원 한국어기초사전 · 번역 표제어 검색 색인"],
+  en:["Translate or search words","Searching…","No words found.","Could not load the dictionary. Try again.","Choose a Korean word to practise.","National Institute of Korean Language · Korean Basic Dictionary reverse index"],
+  zh:["翻译或搜索单词","搜索中…","未找到单词。","无法加载词典，请重试。","请选择韩语词条进行跟写。","韩国国立国语院《韩国语基础词典》反向索引"],
+  ja:["翻訳・単語検索","検索中…","単語が見つかりません。","辞書を読み込めませんでした。もう一度お試しください。","練習する韓国語を選んでください。","韓国国立国語院『韓国語基礎辞典』逆引き索引"],
+  th:["แปลหรือค้นหาคำศัพท์","กำลังค้นหา…","ไม่พบคำศัพท์","โหลดพจนานุกรมไม่ได้ โปรดลองอีกครั้ง","เลือกคำภาษาเกาหลีเพื่อฝึกพิมพ์","สถาบันภาษาเกาหลีแห่งชาติ · ดัชนีค้นย้อนพจนานุกรมภาษาเกาหลีพื้นฐาน"],
 }
 const anchor = document.getElementById("home")
 if (anchor) mount(anchor)
@@ -68,7 +68,6 @@ function mount(anchor) {
   function clear() {
     generation++
     translate.disabled=false
-    dictionarySearch.disabled=false
     resolved=null;raw=[];answer.value="";shifted=false;training.hidden=true;message()
     audio?.pause()
   }
@@ -81,20 +80,6 @@ function mount(anchor) {
     draw()
     answer.focus()
   }
-  const translate = click(async () => {
-    clear()
-    dictionaryResults.hidden = true
-    if(!source.value.trim()){status(24);return}
-    const id=generation
-    translate.disabled=true;status(23)
-    const selected=picker.value
-    let value
-    try{value=await resolvePracticeTarget(source.value,selected,window.Translator)}catch{}
-    if(id!==generation)return
-    translate.disabled=false
-    if(value){manual.hidden=true;begin(value)}
-    else {manual.hidden=false;status(16)}
-  })
   const dictionaryResults = make("section"), dictionaryNotice = live(), dictionaryChoices = make("ul")
   dictionaryResults.className = "hb-krdict-results"
   dictionaryResults.hidden = true
@@ -104,36 +89,76 @@ function mount(anchor) {
   attribution.append(credit, " · ", license)
   dictionaryResults.append(dictionaryNotice, dictionaryChoices, attribution)
   let dictionaryState
-  const dictionarySearch = click(async () => {
+  const translate = click(async () => {
     clear()
     status()
     manual.hidden = true
     dictionaryChoices.replaceChildren()
-    dictionaryResults.hidden = !source.value.trim()
-    if (dictionaryResults.hidden) { status(24); return }
-    dictionarySearch.disabled = true
-    const searchGeneration = generation
-    dictionaryState = 1
-    dictionaryNotice.textContent = dict(dictionaryState)
+    dictionaryResults.hidden = true
+    const input = source.value
+    if (!input.trim()) { status(24); return }
+    translate.disabled = true
+    status(23)
+    const id = generation
+    const language = picker.value
+    const own = findPracticeDictionaryTarget(input, language)
     let hits
-    try { hits = await searchKoreanDictionary(source.value, picker.value) } catch {}
-    if (searchGeneration !== generation) return
-    dictionarySearch.disabled = false
-    dictionaryState = hits ? (hits.length ? 4 : 2) : 3
-    dictionaryNotice.textContent = dict(dictionaryState)
-    for (const hit of hits ?? []) {
+    try { hits = await searchKoreanDictionary(input, language) } catch {}
+    if (id !== generation) return
+
+    const candidates = new Map()
+    if (own) candidates.set(own.target, { ...own, label:input.trim() })
+    const exact = (hits ?? []).filter(hit => hit.exact)
+    const relevant = own || exact.length ? exact : (hits ?? [])
+    for (const hit of relevant) {
       const target = koreanTarget(hit.target)
       if (!target) continue
-      const item = make("li")
-      const word = Object.assign(make("strong",target), { lang:"ko" })
-      const alternate = Object.assign(make("span",hit.label), { lang:picker.value })
-      const select = click(() => begin({ target, kind:"dictionary" }))
-      select.append(word, " · ", alternate)
-      item.append(select)
-      dictionaryChoices.append(item)
+      const candidate = candidates.get(target)
+      candidates.set(target, candidate ? { ...candidate, dictionary:true } : {
+        target, label:hit.label, kind:"dictionary", dictionary:true,
+      })
+    }
+
+    translate.disabled = false
+    if (candidates.size === 1) {
+      const value = candidates.values().next().value
+      dictionaryResults.hidden = !value.dictionary
+      dictionaryState = undefined
+      dictionaryNotice.textContent = ""
+      begin(value)
+      return
+    }
+    if (candidates.size > 1) {
+      status()
+      dictionaryResults.hidden = false
+      dictionaryState = 4
+      dictionaryNotice.textContent = dict(dictionaryState)
+      for (const value of candidates.values()) {
+        const item = make("li")
+        const word = Object.assign(make("strong",value.target), { lang:"ko" })
+        const alternate = Object.assign(make("span",value.label), { lang:language })
+        const select = click(() => begin(value))
+        select.append(word, " · ", alternate)
+        item.append(select)
+        dictionaryChoices.append(item)
+      }
+      return
+    }
+
+    translate.disabled = true
+    let value
+    try { value = await resolvePracticeTarget(input, language, window.Translator) } catch {}
+    if (id !== generation) return
+    translate.disabled = false
+    if (value) begin(value)
+    else {
+      manual.hidden = false
+      status(16)
+      dictionaryResults.hidden = !!hits
+      dictionaryState = hits ? undefined : 3
+      dictionaryNotice.textContent = dictionaryState === undefined ? "" : dict(dictionaryState)
     }
   })
-  dictionarySearch.className = "hb-krdict-search"
   source.oninput=picker.onchange=()=>{clear();status();dictionaryResults.hidden=true;manual.hidden=true;manual.open=false}
   const manual = make("details"), manualSummary=make("summary"), manualText=make("textarea")
   manual.hidden=true;manualText.maxLength=500;manualText.lang="ko";manualText.rows=2
@@ -231,8 +256,8 @@ function mount(anchor) {
   hint.onchange=drawKeys
   function draw(){
     summary.textContent=t(0);settingsTitle.textContent=settingsCopy[lang()];picker.setAttribute("aria-label",t(1))
-    source.placeholder=t(2);source.setAttribute("aria-label",t(2));translate.textContent=t(3)
-    dictionarySearch.textContent=dict(0);credit.textContent=dict(5)
+    source.placeholder=t(2);source.setAttribute("aria-label",t(2));translate.textContent=dict(0)
+    credit.textContent=dict(5)
     if(dictionaryState!==undefined)dictionaryNotice.textContent=dict(dictionaryState)
     reference.textContent=t(4);hear.textContent=t(5);hintText.textContent=" "+t(6);physicalText.textContent=" "+t(7)
     answer.placeholder=t(8);answer.setAttribute("aria-label",t(8));check.textContent=t(9)
@@ -246,7 +271,7 @@ function mount(anchor) {
   const settings=make("details"),settingsTitle=make("summary")
   settings.append(settingsTitle,controls)
   training.append(reference,targetText,hear,answer,next,keyboard,check,result,settings)
-  const entry=make("div");entry.className="hb-practice-entry";entry.append(picker,source,translate,dictionarySearch)
+  const entry=make("div");entry.className="hb-practice-entry";entry.append(picker,source,translate)
   const targetBox=make("div");targetBox.className="hb-practice-target";targetBox.append(targetText,hear)
   training.insertBefore(targetBox,answer)
   panel.append(summary,entry,notice,dictionaryResults,training,manual)

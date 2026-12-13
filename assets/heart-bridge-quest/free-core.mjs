@@ -30,7 +30,7 @@ export function koreanTarget(text) {
   const value = normalizePractice(text)
   return /\p{Script=Hangul}/u.test(value) && !/[\p{Cc}\p{Cf}]/u.test(value) ? value : null
 }
-export async function resolvePracticeTarget(text, from, Translator) {
+export function findPracticeDictionaryTarget(text, from) {
   if (typeof text !== "string" || text.length > 500 || !text.trim()) return null
   if (from === "ko") {
     const target = koreanTarget(text)
@@ -40,6 +40,12 @@ export async function resolvePracticeTarget(text, from, Translator) {
   if (lesson) return { target:lesson, kind:"lesson" }
   const phrase = translatePhrase(text, from, "ko")
   if (phrase) return { target:phrase.text, kind:"phrase" }
+  return null
+}
+
+export async function resolvePracticeTarget(text, from, Translator) {
+  const known = findPracticeDictionaryTarget(text, from)
+  if (known || from === "ko" || typeof text !== "string" || text.length > 500 || !text.trim()) return known
   // Unregistered text can use an already available on-device model.
   const translation = await translateOnDevice(Translator, text, from, "ko")
   const target = koreanTarget(translation)

@@ -120,6 +120,7 @@ function mount(anchor) {
   const toolbar = el("div")
   toolbar.className = "hq-literacy-toolbar"
   let active = missions[0], shift = false, buffer, playing, busy = false
+  let listenId = 0, stopVoiceWait, pronunciationFailed = false
   let storage
   try { storage = window.localStorage } catch {}
   const labels = () => copy[document.documentElement.lang] || copy.en
@@ -160,6 +161,7 @@ function mount(anchor) {
 
   async function verify() {
     if (busy) return
+    pronunciationFailed = false
     const mission = active
     const submitted = answer.value
     if (!checkAnswer(mission, submitted)) { status.textContent = labels()[13]; return }
@@ -175,24 +177,67 @@ function mount(anchor) {
     finally { busy = false }
   }
 
-  function listen() {
+  function stopListening() {
+    ++listenId
+    stopVoiceWait?.()
     playing?.pause()
+    window.speechSynthesis?.cancel()
+  }
+
+  function listen() {
+    stopListening()
+    pronunciationFailed = false
+    status.textContent = ""
+    const id = listenId
     const text = active.audio || active.answer
+    const synth = window.speechSynthesis
+    const error = () => {
+      if (id !== listenId) return
+      pronunciationFailed = true
+      status.textContent = labels()[16]
+    }
+    function speak() {
+      if (id !== listenId) return
+      if (!synth || typeof SpeechSynthesisUtterance !== "function") { error(); return }
+      const koreanVoice = () => {
+        const voices = synth.getVoices().filter(voice => /^ko(?:[_-]|$)/i.test(voice.lang))
+        return voices.find(voice => voice.localService) ?? voices[0]
+      }
+      function playVoice(voice) {
+        if (id !== listenId) return
+        if (!voice) { error(); return }
+        const utterance = new SpeechSynthesisUtterance(text)
+        utterance.voice = voice
+        utterance.lang = voice.lang.replace("_","-")
+        utterance.onerror = error
+        try { synth.speak(utterance); synth.resume() } catch { error() }
+      }
+      const voice = koreanVoice()
+      if (voice || synth.getVoices().length || !synth.addEventListener) { playVoice(voice); return }
+      const ready = () => {
+        const available = koreanVoice()
+        if (!available) return
+        stopVoiceWait?.()
+        playVoice(available)
+      }
+      const timer = setTimeout(() => {
+        stopVoiceWait?.()
+        playVoice(koreanVoice())
+      }, 1200)
+      stopVoiceWait = () => {
+        clearTimeout(timer)
+        synth.removeEventListener("voiceschanged", ready)
+        stopVoiceWait = undefined
+      }
+      synth.addEventListener("voiceschanged", ready)
+      ready()
+    }
+
     const existing = koreanPronunciationSource(text)
-    const speaking = window.speechSynthesis?.getVoices().find(voice => voice.localService && /^ko(?:-|$)/i.test(voice.lang))
     if (existing) {
       playing = new Audio(existing)
-      playing.play().catch(() => speak(speaking, text))
-    } else speak(speaking, text)
-  }
-  function speak(voice, text) {
-    if (!voice || typeof SpeechSynthesisUtterance !== "function") { status.textContent = labels()[16]; return }
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.voice = voice
-    utterance.lang = voice.lang
-    utterance.onerror = () => { status.textContent = labels()[16] }
-    speechSynthesis.cancel()
-    speechSynthesis.speak(utterance)
+      playing.play().catch(speak)
+    } else speak()
   }
   function showHint() {
     try {
@@ -249,6 +294,7 @@ function mount(anchor) {
   function draw() {
     const t = labels(), locale = localeOrder.indexOf(document.documentElement.lang)
     summary.textContent = t[0]
+    if (pronunciationFailed) status.textContent = t[16]
     unit.setAttribute("aria-label", t[0])
     lesson.setAttribute("aria-label", t[32])
     unit.replaceChildren(...Array.from({ length:7 }, (_, i) => option(i, t[i + 1])))
@@ -273,6 +319,8 @@ function mount(anchor) {
   }
   function select(mission) {
     if (!mission) return
+    stopListening()
+    pronunciationFailed = false
     active = mission
     buffer = null
     shift = false
@@ -284,7 +332,7 @@ function mount(anchor) {
   lesson.onchange = () => select(missions.find(m => m.id === lesson.value))
   details.addEventListener("toggle", () => {
     if (details.open) draw()
-    else { playing?.pause(); window.speechSynthesis?.cancel() }
+    else stopListening()
   })
   new MutationObserver(draw).observe(document.documentElement, { attributes:true, attributeFilter:["lang"] })
   details.append(summary, progress, unit, lesson, prompt, answer, toolbar, status, hintStatus, trainLabel, keyboard)

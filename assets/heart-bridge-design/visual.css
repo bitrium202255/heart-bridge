@@ -881,3 +881,13 @@ body[data-hb13] #letterSection .entry small {
 body[data-hb13] #chat .bubble small {
   color: var(--hb-ink) !important;
 }
+
+/* The parent-created exchange frame can render before the compact layout. */
+main:has(> #hb7814Frame) > section.card :is(h2,button),
+main:has(> #hb7814Frame) > nav button,
+main:has(> #hb7814Frame) > details.card:not(.hb13-fold):has(> #pilotNotice)
+  :is(summary, #pilotNotice > strong),
+body[data-hb13] .hb13-rec > .row > button:not(.primary),
+body[data-hb13="account"] > main > .card:not(.hb13-fold) > h2 {
+  color: #fff8f2 !important;
+}
