@@ -858,3 +858,26 @@ body:has(#memberArea) .subtitle {
 #hbAccountProfile :is(.avatar-hint,.hb-note) {
   color: var(--hb-muted) !important;
 }
+
+/* Exchange colors follow the surface of each existing panel. */
+#hbLoveLetterOverlay > div > strong,
+#hbLoveLetterOverlay > div button,
+body[data-hb13] .hb13-rec h2,
+body[data-hb13] .hb13-rec > .row > button,
+body[data-hb13] .hb13-avatar,
+body[data-hb13] #pilotNotice > strong {
+  color: #fff8f2 !important;
+}
+body[data-hb13] .hb13-fold > summary,
+body[data-hb13] .hb13-fold #pilotNotice > strong,
+body[data-hb13] #chat label,
+body[data-hb13] #workspace .card:has(#nickname) :is(label,.check span) {
+  color: var(--hb-ink) !important;
+}
+body[data-hb13] .hb13-fold #pilotNotice p,
+body[data-hb13] #letterSection .entry small {
+  color: var(--hb-muted) !important;
+}
+body[data-hb13] #chat .bubble small {
+  color: var(--hb-ink) !important;
+}
