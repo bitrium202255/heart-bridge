@@ -1,0 +1,91 @@
+#hbIntro.hb-intro-approved .hb-intro-card {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(108px,32vw,145px);
+  gap:0 8px;
+  inline-size:min(100%,480px)!important;
+  padding:14px!important;
+  text-align:start;
+}
+#hbIntro.hb-intro-approved .hb-intro-card > :not(#hbIntroTitle):not(#hb74LanguageChoice):not(dialog) {grid-column:1/-1}
+#hbIntro.hb-intro-approved .hb-intro-card #hbIntroTitle {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  margin:0 0 12px!important;
+  font:700 clamp(.8rem,3.7vw,1.1rem)/1.25 Georgia,serif!important;
+  letter-spacing:.06em!important;
+}
+#hbIntro.hb-intro-approved .hb-intro-card #hbIntroTitle::before {flex:none;width:28px;height:23px;margin:0}
+#hbIntro.hb-intro-approved .hb-intro-card #hb74LanguageChoice {
+  margin:0 0 12px!important;
+  padding:0!important;
+  background:transparent!important;
+  font-size:0;
+  min-width:0;
+}
+#hbIntro.hb-intro-approved #hb74LanguageChoice select {max-inline-size:100%;margin:0;font-size:.91rem}
+#hbIntro.hb-intro-approved .hb-intro-card .hb-poster-film {
+  height:auto!important;
+  aspect-ratio:1.6!important;
+  border-radius:16px!important;
+}
+#hbIntro.hb-intro-approved .hb-poster-film::after {display:none!important}
+#hbIntro.hb-intro-approved .hb-intro-card .hb-poster-frame {background-position:center!important}
+#hbIntro.hb-intro-approved .hb-poster-film .hb-intro-play {
+  position:absolute;
+  inset:auto auto 11px 11px;
+  min-height:44px;
+  width:auto;
+  margin:0;
+  padding-inline:14px;
+  border-radius:24px;
+  background:#431c2cec!important;
+  color:#fff8f4!important;
+  border-color:#fff7ee9e!important;
+}
+#hbIntro.hb-intro-approved .hb-intro-card .hb-tagline {
+  margin:9px 0 2px!important;
+  color:#74334a!important;
+  font-size:clamp(1.2rem,6vw,1.84rem)!important;
+  line-height:1.25;
+  text-align:start;
+  text-wrap:balance;
+}
+#hbIntro.hb-intro-approved .hb-intro-card #hbIntroDescription {color:#65534f!important;margin-block:7px 10px!important;text-align:start}
+html[lang=ko] #hbIntro.hb-intro-approved :is(.hb-tagline,#hbIntroDescription) {word-break:keep-all}
+#hbIntro.hb-intro-approved #hbIntroStart {margin-block-start:8px;min-height:50px}
+#hbIntro.hb-intro-approved .hb-intro-player {
+  max-width:min(95vw,510px);
+  max-height:96dvh;
+  border:1px solid #dfd0c3;
+  border-radius:17px;
+  padding:9px;
+  background:#fffdf8;
+  color:#39272b;
+}
+#hbIntro.hb-intro-approved .hb-intro-player::backdrop {background:#25121edd}
+#hbIntro.hb-intro-approved .hb-intro-skip {
+  display:block;
+  width:auto;
+  min-height:44px;
+  margin:0 0 5px auto;
+  padding:0 14px;
+  border-radius:8px;
+  color:#74334a!important;
+  background:#fbf6ed!important;
+  border-color:#dfd0c3!important;
+}
+#hbIntro.hb-intro-approved .hb-intro-movie {
+  display:block;
+  width:auto;
+  max-width:100%;
+  max-height:79dvh;
+  aspect-ratio:9/16;
+  margin:auto;
+  border-radius:8px!important;
+  background:#170f14;
+}
+#hbIntro.hb-intro-approved .hb-intro-play-status {color:#74334a;margin:4px 0 0}
+#hbIntro.hb-intro-approved .hb-intro-play-status:empty {display:none}
+
