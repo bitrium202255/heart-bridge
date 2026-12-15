@@ -1,5 +1,6 @@
 import { searchKoreanDictionary } from "./krdict-search.mjs"
-import { koreanPronunciationSource } from "./pronunciation.mjs"
+import { koreanPronunciationSource, pronunciationKey } from "./pronunciation.mjs"
+import { createPronunciationPlayer } from "./pronunciation-pack.mjs"
 import { composeHangul, rows, twoSetKey } from "./quest-core.mjs"
 import { findPracticeDictionaryTarget, koreanTarget, nextPracticeKey, normalizePractice, resolvePracticeTarget, typingUnits } from "./free-core.mjs"
 
@@ -56,7 +57,8 @@ function mount(anchor) {
   physicalLabel.append(physical, physicalText)
   const keyboard = make("div"), result = live(), next = live()
   keyboard.className="hb-free-keys"
-  let resolved = null, raw = [], shifted = false, resultIndex, statusIndex, generation = 0, audio
+  let resolved = null, raw = [], shifted = false, resultIndex, statusIndex, generation = 0
+  const audio = createPronunciationPlayer()
   const statusText = index => index==="lesson" ? lessonSource[lang()] : index===undefined ? "" : t(index)
   function status(index) {statusIndex=index;notice.textContent=statusText(index)}
   function message(index) {
@@ -69,7 +71,7 @@ function mount(anchor) {
     generation++
     translate.disabled=false
     resolved=null;raw=[];answer.value="";shifted=false;training.hidden=true;message()
-    audio?.pause()
+    audio.stop()
   }
   function begin(value) {
     clear()
@@ -114,8 +116,8 @@ function mount(anchor) {
       const target = koreanTarget(hit.target)
       if (!target) continue
       const candidate = candidates.get(target)
-      candidates.set(target, candidate ? { ...candidate, dictionary:true } : {
-        target, label:hit.label, kind:"dictionary", dictionary:true,
+      candidates.set(target, candidate ? { ...candidate, dictionary:true, sourceId:hit.sourceId } : {
+        target, label:hit.label, kind:"dictionary", dictionary:true, sourceId:hit.sourceId,
       })
     }
 
@@ -181,12 +183,8 @@ function mount(anchor) {
       utterance.onerror=()=>message(15)
       synth.cancel();synth.speak(utterance)
     }
-    const existing=koreanPronunciationSource(target)
-    audio?.pause()
-    if(existing){
-      audio=new Audio(existing)
-      audio.play().catch(local)
-    }else local()
+    synth?.cancel()
+    void audio.play(pronunciationKey(target), koreanPronunciationSource(target), local, resolved.sourceId)
   }
   const hear=click(speak), check=click(()=>{
     if(!resolved)return
@@ -275,7 +273,7 @@ function mount(anchor) {
   const targetBox=make("div");targetBox.className="hb-practice-target";targetBox.append(targetText,hear)
   training.insertBefore(targetBox,answer)
   panel.append(summary,entry,notice,dictionaryResults,training,manual)
-  panel.addEventListener("toggle",()=>{if(!panel.open){audio?.pause();window.speechSynthesis?.cancel()}})
+  panel.addEventListener("toggle",()=>{if(!panel.open){audio.stop();window.speechSynthesis?.cancel()}})
   new MutationObserver(()=>{
     const preferred=defaultInputLanguage()
     if(picker.value!==preferred){picker.value=preferred;clear();status();dictionaryResults.hidden=true;manual.hidden=true;manual.open=false}

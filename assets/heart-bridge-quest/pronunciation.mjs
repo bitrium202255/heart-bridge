@@ -618,11 +618,16 @@ const generated = new Map(Object.entries({
   "얼마예요?": "141.mp3"
 }))
 
+export const pronunciationKey = text => text.normalize("NFC").trim().replace(/\s+/gu, " ").replace(/[.。]$/u, "")
+const basicPronunciation = "기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗 아 야 어 여 오 요 우 유 으 이".split(" ")
+
 export function koreanPronunciationSource(text) {
-  const key = text.normalize("NFC").trim().replace(/\s+/gu, " ").replace(/[.。]$/u, "")
+  const key = pronunciationKey(text)
   const lookup = globalThis.hqResolveKoreanAudio
   const embedded = lookup?.(text, "phrase") ?? (recordings.has(key) ? lookup?.(recordings.get(key), "phrase") : null)
   if (embedded && /^[A-Za-z0-9+/=]+$/.test(embedded)) return "data:audio/mpeg;base64," + embedded
   const file = generated.get(key)
-  return file ? new URL("./pronunciation/" + file, import.meta.url).href : null
+  if (file) return new URL("./pronunciation/" + file, import.meta.url).href
+  const basic = basicPronunciation.indexOf(key)
+  return basic < 0 ? null : new URL("./pronunciation-v3/letters/" + String(basic + 1).padStart(2, "0") + ".mp3", import.meta.url).href
 }
